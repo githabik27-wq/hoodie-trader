@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Hoodie Trader — Последние $100 | Пиксельная игра про трейдинг</title>
+<meta name="description" content="Пиксельная 2D-игра: трейдинг, обучение, прокачка квартиры иTrading-сетапа. Лонг, шорт, плечо, TP и SL.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#0d0f12;color:#e8ecf1;font-family:"Courier New",ui-monospace,monospace}
+  body{background:radial-gradient(1000px 600px at 50% -10%,#263142 0%,#0d0f12 55%);min-height:100vh;padding:10px 8px 22px}
+  #wrap{max-width:1180px;margin:0 auto}
+  h1.logo{margin:2px 0 8px;font-size:clamp(18px,3.4vw,30px);letter-spacing:1px;text-transform:uppercase;text-shadow:3px 3px 0 #000}
+  h1.logo b{color:#0ecb81} h1.logo span{color:#f6465d}
+  /* ---------- HUD ---------- */
+  #hud{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-bottom:8px}
+  .hudbox{background:#161a20;border:3px solid #000;box-shadow:inset 0 0 0 2px #2c3340;padding:6px 10px;min-width:118px}
+  .hudbox .lab{font-size:10px;color:#8b95a5;letter-spacing:1px}
+  .hudbox .val{font-size:17px;font-weight:bold;white-space:nowrap}
+  #hudMoney{color:#0ecb81}
+  .bar{height:12px;background:#0a0c0f;border:2px solid #000;position:relative;margin-top:3px;min-width:96px}
+  .bar>i{display:block;height:100%;transition:width .3s}
+  #enBar>i{background:repeating-linear-gradient(90deg,#f0b90b 0 8px,#d19a00 8px 16px)}
+  #moBar>i{background:repeating-linear-gradient(90deg,#3da9fc 0 8px,#2b7fd4 8px 16px)}
+  #foBar>i{background:repeating-linear-gradient(90deg,#a06cd5 0 8px,#7d4fc4 8px 16px)}
+  #goalBox{flex:1;min-width:180px}
+  #goalBar{height:12px;background:#0a0c0f;border:2px solid #000;margin-top:4px}
+  #goalBar>i{display:block;height:100%;background:repeating-linear-gradient(90deg,#0ecb81 0 10px,#0aa869 10px 20px)}
+  .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  button{font-family:inherit;cursor:pointer}
+  .pxbtn{background:#232833;color:#e8ecf1;border:3px solid #000;box-shadow:inset 0 -4px 0 #10131a, inset 0 0 0 2px #3a4356;padding:8px 12px;font-size:14px;font-weight:bold}
+  .pxbtn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 #10131a, inset 0 0 0 2px #3a4356}
+  .pxbtn.green{background:#0ecb81;color:#04150c;box-shadow:inset 0 -4px 0 #087f52, inset 0 0 0 2px #35e5a0}
+  .pxbtn.red{background:#f6465d;color:#fff;box-shadow:inset 0 -4px 0 #a52a3c, inset 0 0 0 2px #ff7b8f}
+  .pxbtn.gold{background:#f0b90b;color:#221a00;box-shadow:inset 0 -4px 0 #a87d00, inset 0 0 0 2px #ffd84d}
+  .pxbtn:disabled{opacity:.45;cursor:not-allowed}
+  .pxbtn.small{padding:5px 8px;font-size:12px}
+  /* ---------- Stage ---------- */
+  #stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:4px solid #000;box-shadow:0 0 0 3px #39445a, 0 14px 40px rgba(0,0,0,.6);overflow:hidden}
+  canvas#game{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#20242c}
+  .hidden{display:none!important}
+  #questBox{position:absolute;left:10px;top:10px;max-width:290px;background:rgba(10,12,16,.82);border:3px solid #000;box-shadow:inset 0 0 0 2px #f0b90b;padding:7px 10px;font-size:13px;line-height:1.35;pointer-events:none}
+  #questBox .qhead{color:#f0b90b;font-weight:bold;font-size:11px;letter-spacing:1px}
+  #promptBar{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;background:#0d1015;border:3px solid #000;box-shadow:inset 0 0 0 2px #3da9fc;color:#fff;padding:7px 14px;font-size:15px;font-weight:bold;white-space:nowrap}
+  #toastBox{position:absolute;right:10px;top:10px;width:300px;max-width:78vw;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:40}
+  .toast{background:rgba(13,16,21,.93);border:3px solid #000;box-shadow:inset 0 0 0 2px #39445a;padding:8px 10px;font-size:13px;line-height:1.35;animation:tin .18s steps(3) both}
+  .toast.good{box-shadow:inset 0 0 0 2px #0ecb81}.toast.bad{box-shadow:inset 0 0 0 2px #f6465d}.toast.gold{box-shadow:inset 0 0 0 2px #f0b90b}
+  @keyframes tin{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+  #fader{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .7s;z-index:60}
+  /* ---------- Overlays ---------- */
+  .overlay{position:absolute;inset:0;z-index:65;display:flex;flex-direction:column;background:#0b0e13}
+  .ovhead{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#12161e;border-bottom:3px solid #000;flex-wrap:wrap}
+  .ovhead .title{font-weight:bold;font-size:17px;letter-spacing:1px}
+  .ovbody{flex:1;overflow:auto;padding:10px}
+  /* terminal */
+  #assetTabs{display:flex;gap:5px;flex-wrap:wrap}
+  .atab{background:#1a1f29;color:#c7cfda;border:3px solid #000;box-shadow:inset 0 0 0 2px #2c3340;padding:5px 9px;font-size:13px;font-weight:bold}
+  .atab.sel{background:#f0b90b;color:#221a00;box-shadow:inset 0 0 0 2px #ffe27a}
+  .atab:disabled{opacity:.4}
+  #termGrid{display:grid;grid-template-columns:1fr 292px;gap:10px}
+  @media (max-width:760px){#termGrid{grid-template-columns:1fr}}
+  .panel{background:#12161e;border:3px solid #000;box-shadow:inset 0 0 0 2px #242b38;padding:9px}
+  #termPriceRow{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+  #termPrice{font-size:28px;font-weight:bold}
+  .up{color:#0ecb81}.dn{color:#f6465d}
+  #chart{width:100%;height:272px;display:block;background:#0a0c10;border:2px solid #000}
+  .rowb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  #trendHint{background:#0a0c10;border:2px solid #000;padding:6px 8px;font-size:13px;margin-top:6px;line-height:1.4}
+  .sidebtns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+  .sidebtns button{padding:12px 4px;font-size:16px}
+  .sidebtns button.selL{background:#0ecb81;color:#04150c;box-shadow:inset 0 -4px 0 #087f52, inset 0 0 0 2px #7dffc4}
+  .sidebtns button.selS{background:#f6465d;color:#fff;box-shadow:inset 0 -4px 0 #a52a3c, inset 0 0 0 2px #ff8fa3}
+  label.fld{display:block;font-size:11px;color:#8b95a5;letter-spacing:1px;margin:9px 0 3px}
+  input[type=number],input[type=text]{width:100%;background:#0a0c10;color:#fff;border:3px solid #000;box-shadow:inset 0 0 0 2px #2c3340;padding:8px;font-size:16px;font-family:inherit}
+  input[type=range]{width:100%;accent-color:#f0b90b;height:26px}
+  .chips{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+  .chip{background:#232833;color:#dfe6ef;border:2px solid #000;padding:4px 8px;font-size:12px;font-weight:bold}
+  .chip:active{transform:translateY(1px)}
+  #calcBox{background:#0a0c10;border:2px solid #000;padding:7px 9px;font-size:13px;line-height:1.5;margin-top:9px;white-space:pre-line}
+  #openTradeBtn{width:100%;margin-top:9px;padding:14px;font-size:17px}
+  .posrow{display:grid;grid-template-columns:86px 74px 1fr 108px 92px;gap:6px;align-items:center;background:#161b24;border:3px solid #000;box-shadow:inset 0 0 0 2px #242b38;padding:6px 8px;margin-bottom:6px;font-size:13px}
+  @media (max-width:640px){.posrow{grid-template-columns:76px 62px 1fr 84px 78px;font-size:11px}}
+  .pbar{height:9px;background:#0a0c0f;border:2px solid #000;position:relative}
+  .pbar>i{display:block;height:100%}
+  #tradeLog{font-size:12px;line-height:1.5;max-height:150px;overflow:auto}
+  #resultPop{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:95;background:#0d1015;border:4px solid #000;box-shadow:0 0 0 3px #f0b90b,0 10px 30px rgba(0,0,0,.7);padding:16px 22px;text-align:center;min-width:270px;max-width:88%}
+  #resultPop .rp{font-size:34px;font-weight:bold}
+  #newsLine{font-size:12px;color:#f0b90b;background:#0a0c10;border:2px solid #000;padding:5px 8px;margin-bottom:8px}
+  /* shop */
+  .shoptabs{display:flex;gap:6px;flex-wrap:wrap}
+  .stabb{background:#1a1f29;color:#c7cfda;border:3px solid #000;box-shadow:inset 0 0 0 2px #2c3340;padding:7px 11px;font-weight:bold;font-size:13px}
+  .stabb.sel{background:#f0b90b;color:#221a00}
+  #shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:9px}
+  .card{background:#141922;border:3px solid #000;box-shadow:inset 0 0 0 2px #283041;padding:10px;display:flex;flex-direction:column;gap:6px}
+  .card .nm{font-weight:bold;font-size:15px}
+  .card .ds{font-size:12.5px;color:#aeb9c8;line-height:1.4;flex:1}
+  .card .pr{color:#f0b90b;font-weight:bold;font-size:16px}
+  .ownedtag{color:#0ecb81;font-weight:bold}
+  /* modal / start */
+  .centerov{position:absolute;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.78);padding:12px;overflow:auto}
+  #modal{z-index:95}
+  .megacard{background:#12161e;border:4px solid #000;box-shadow:0 0 0 3px #f0b90b, 10px 10px 0 rgba(0,0,0,.5);max-width:640px;width:100%;padding:18px 20px;text-align:center;margin:auto}
+  .megacard h2{margin:4px 0 8px;font-size:clamp(22px,4.5vw,38px);line-height:1.15;text-transform:uppercase;text-shadow:3px 3px 0 #000}
+  .megacard p{line-height:1.5;font-size:14.5px;color:#c9d3e0}
+  .pixman{display:block;margin:0 auto}
+  #startScreen{background:linear-gradient(180deg,rgba(8,10,14,.72),rgba(8,10,14,.92));z-index:80}
+  .optbtn{display:block;width:100%;text-align:left;margin:7px 0;padding:11px 12px}
+  .optbtn small{display:block;color:#9fb0c3;font-weight:normal;margin-top:3px;line-height:1.35}
+  .quizbtn{display:block;width:100%;text-align:left;margin:7px 0}
+  /* touch */
+  #touchUI{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:10px;pointer-events:none;z-index:25}
+  body.touch #touchUI{display:flex}
+  #joy{width:104px;height:104px;border-radius:50%;background:rgba(20,24,32,.6);border:3px solid rgba(255,255,255,.35);position:relative;pointer-events:auto;touch-action:none}
+  #joyKnob{width:44px;height:44px;border-radius:50%;background:rgba(240,185,11,.85);border:3px solid #000;position:absolute;left:30px;top:30px}
+  .tbtns{display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+  .tbtn{width:62px;height:62px;border-radius:50%;border:3px solid #000;font-weight:bold;font-size:13px;background:#232833;color:#fff;box-shadow:inset 0 -4px 0 #10131a}
+  #helpbar{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:#9fb0c3;align-items:center}
+  kbd{background:#232833;border:2px solid #000;box-shadow:inset 0 -3px 0 #10131a;padding:1px 6px;color:#fff;font-family:inherit}
+  #footNote{margin-top:8px;font-size:12px;color:#748093;line-height:1.5}
+  /* ============ RESPONSIVE v2: PC neat spacing + phone landscape ============ */
+  html,body{overscroll-behavior:none}
+  body{-webkit-touch-callout:none}
+  #stage{user-select:none;-webkit-user-select:none}
+  canvas#game{touch-action:none}
+  .hudbox{flex:1 1 150px}
+  #goalBox{flex:2 1 230px}
+  .hbtns{flex:1 1 250px;justify-content:flex-end}
+  .hbtns .pxbtn{white-space:nowrap}
+  .tbtn.gold-t{background:#f0b90b;color:#221a00}
+  /* on a PC (fine pointer) never show mobile controls, even on touch laptops */
+  @media (pointer:fine){ body.touch #touchUI{display:none!important} }
+  /* rotate-to-landscape overlay (phones in portrait, like mobile games) */
+  #rotateOverlay{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(5,7,10,.95);padding:18px;text-align:center}
+  #rotateOverlay .rcard{max-width:340px}
+  #rotateOverlay .phone-ico{font-size:62px;display:inline-block;animation:phoneRot 1.9s ease-in-out infinite}
+  @keyframes phoneRot{0%,18%{transform:rotate(0deg)}55%,88%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
+  #rotateOverlay h2{margin:10px 0 6px;font-size:24px;text-transform:uppercase}
+  #rotateOverlay p{color:#aeb9c8;line-height:1.5;font-size:14px}
+  @media (pointer:coarse) and (orientation:portrait) and (max-width:640px){
+    body:not(.force-portrait) #rotateOverlay{display:flex}
+    body:not(.force-portrait){overflow:hidden}
+  }
+  /* ---- phone portrait (only if user dismisses rotate) ---- */
+  @media (pointer:coarse) and (orientation:portrait){
+    body{padding:8px 8px 18px}
+    .hudbox{flex:1 1 44%}
+    #goalBox{flex:1 1 100%}
+    .hbtns{flex:1 1 100%;justify-content:stretch}
+    .hbtns .pxbtn{flex:1 1 auto}
+    #questBox{max-width:215px;font-size:12px;padding:5px 8px}
+    #toastBox{width:250px}
+    #chart{height:205px}
+    #joy{width:116px;height:116px}
+    #joyKnob{left:36px;top:36px}
+    .tbtn{width:64px;height:64px;font-size:15px}
+    .megacard{padding:14px}
+  }
+  /* ---- phone landscape: fullscreen game layout ---- */
+  @media (pointer:coarse) and (orientation:landscape){
+    html,body{height:100%;overflow:hidden}
+    body{padding:0;height:100dvh}
+    #wrap{height:100dvh;display:flex;flex-direction:column;max-width:none;
+      padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+    h1.logo{display:none!important}
+    #hud{flex-wrap:nowrap;gap:6px;margin-bottom:6px;flex:0 0 auto}
+    .hudbox{min-width:0;flex:1 1 auto;padding:4px 7px}
+    .hudbox .lab{font-size:8.5px;letter-spacing:.5px}
+    .hudbox .val{font-size:14px}
+    .bar{height:9px;min-width:0}
+    #goalText{display:none}
+    .hbtns{flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end}
+    .hbtns .pxbtn{font-size:0;padding:7px 9px}
+    .hbtns .pxbtn::after{font-size:16px;line-height:1}
+    #btnTradeTop::after{content:"📈"} #btnShopTop::after{content:"🛒"}
+    #btnSound::after{content:"🔊"} #btnSaveTop::after{content:"💾"}
+    #stage{flex:0 1 auto;width:min(100%,calc((100dvh - 86px)*1.7778));margin:0 auto}
+    #helpbar,#footNote{display:none}
+    #terminal .ovhead{flex-wrap:nowrap}
+    #terminal .ovhead .title{font-size:13px;white-space:nowrap}
+    #termBal,#termEquity{font-size:12px;white-space:nowrap}
+    #btnCloseTerm{white-space:nowrap}
+    #stage #toastBox{top:auto;bottom:212px}
+    #questBox{max-width:225px;font-size:11px;padding:5px 8px;top:8px;left:8px}
+    #toastBox{width:245px;top:8px;right:8px}
+    .toast{font-size:11.5px;padding:6px 8px}
+    #promptBar{font-size:12px;padding:5px 10px;bottom:8px;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #touchUI{padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+    #joy{width:112px;height:112px}
+    #joyKnob{left:34px;top:34px}
+    .tbtn{width:62px;height:62px;font-size:16px}
+    .ovhead{padding:6px 10px;gap:7px}
+    .ovhead .title{font-size:15px}
+    #termPrice{font-size:22px}
+    #chart{height:min(272px,38dvh)}
+    .centerov{padding:6px}
+    .megacard{padding:10px 16px}
+    .megacard h2{font-size:23px;margin:2px 0 4px}
+    .megacard p{font-size:13px;margin:5px 0}
+    .pixman{width:50px;height:auto}
+    .optbtn{padding:8px 12px;margin:5px 0}
+  }
+  @media (pointer:coarse) and (orientation:landscape) and (max-width:900px){
+    #goalBox{display:none}
+  }
+  @media (pointer:coarse) and (orientation:landscape) and (max-width:720px){
+    #btnSound,#btnSaveTop{display:none}
+    .hudbox .lab{font-size:8px}
+  }
+  /* ---- PC / narrow-window neatness ---- */
+  @media (max-width:1100px) and (pointer:fine){
+    .hudbox{flex:1 1 155px}
+    #goalBox{flex:2 1 235px}
+  }
+  @media (max-width:820px) and (pointer:fine){
+    h1.logo{font-size:20px}
+    #questBox{max-width:235px;font-size:12px}
+    #chart{height:215px}
+    .megacard{padding:14px}
+    #toastBox{width:260px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1 class="logo">🧢 Hoodie <b>Trader</b> <span>•</span> последние $100</h1>
+
+  <div id="hud">
+    <div class="hudbox"><div class="lab">БАЛАНС</div><div class="val" id="hudMoney">$100</div></div>
+    <div class="hudbox"><div class="lab">ДЕНЬ / ВРЕМЯ</div><div class="val" id="hudDay">День 1 · 08:00</div></div>
+    <div class="hudbox"><div class="lab">⚡ ЭНЕРГИЯ <span id="enTxt"></span></div><div class="bar" id="enBar"><i style="width:80%"></i></div>
+      <div class="lab" style="margin-top:5px">😊 НАСТРОЕНИЕ <span id="moTxt"></span></div><div class="bar" id="moBar"><i style="width:70%"></i></div></div>
+    <div class="hudbox"><div class="lab">🎯 ФОКУС <span id="foTxt"></span></div><div class="bar" id="foBar"><i style="width:60%"></i></div>
+      <div class="lab" style="margin-top:5px">УРОВЕНЬ: <span id="hudLevel" style="color:#f0b90b">Новичок</span></div></div>
+    <div class="hudbox" id="goalBox"><div class="lab">🏠 ЦЕЛЬ: ПЕНТХАУС ЗА $30,000</div><div id="goalBar"><i id="goalFill" style="width:0%"></i></div><div class="lab" id="goalText" style="margin-top:3px">$100 / $30,000 — прокачай квартиру и сетап, стань профи</div></div>
+    <div class="hbtns">
+      <button class="pxbtn green" id="btnTradeTop">📈 Трейдинг [T]</button>
+      <button class="pxbtn gold" id="btnShopTop">🛒 Магазин [P]</button>
+      <button class="pxbtn small" id="btnSound">🔊 Звук</button>
+      <button class="pxbtn small" id="btnSaveTop">💾 Сохранить</button>
+    </div>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="questBox"><div class="qhead">📌 ЗАДАНИЕ</div><div id="questText">Подойди к столу с MacBook</div></div>
+    <div id="toastBox"></div>
+    <div id="promptBar" class="hidden">[E] Действие</div>
+
+    <!-- ======= TRADING TERMINAL ======= -->
+    <div id="terminal" class="overlay hidden">
+      <div class="ovhead">
+        <span class="title">📈 ТРЕЙДИНГ-ТЕРМИНАЛ</span>
+        <span id="termBal" style="color:#0ecb81;font-weight:bold"></span>
+        <span id="termEquity" style="color:#f0b90b;font-weight:bold"></span>
+        <span style="flex:1"></span>
+        <button class="pxbtn small" id="btnCloseTerm">✕ Закрыть [Esc]</button>
+      </div>
+      <div class="ovbody">
+        <div id="assetTabs"></div>
+        <div id="newsLine">📰 Рынок спокойный. Следи за трендом!</div>
+        <div id="termGrid">
+          <div>
+            <div class="panel">
+              <div id="termPriceRow">
+                <span id="termAssetName" style="font-weight:bold;font-size:17px">BTC/USDT</span>
+                <span id="termPrice">—</span>
+                <span id="termChange">—</span>
+                <span style="flex:1"></span>
+                <label style="font-size:12px;color:#8b95a5"><input type="checkbox" id="smaToggle" checked> SMA 20/50</label>
+              </div>
+              <canvas id="chart" width="640" height="272"></canvas>
+              <div id="trendHint">—</div>
+            </div>
+            <div class="panel" style="margin-top:10px">
+              <div style="font-weight:bold;margin-bottom:7px">🟢 ОТКРЫТЫЕ ПОЗИЦИИ</div>
+              <div id="posList"><div style="color:#8b95a5;font-size:13px">Позиций нет. Открой первую сделку справа! Она появится здесь, а результат будет виден в реальном времени.</div></div>
+            </div>
+            <div class="panel" style="margin-top:10px">
+              <div style="font-weight:bold;margin-bottom:5px">📜 ИСТОРИЯ СДЕЛОК</div>
+              <div id="tradeLog" style="color:#aeb9c8">— пока пусто —</div>
+            </div>
+          </div>
+          <div class="panel" style="align-self:start">
+            <div style="font-weight:bold">НОВАЯ СДЕЛКА</div>
+            <div class="sidebtns">
+              <button class="pxbtn selL" id="btnLong">▲ ЛОНГ</button>
+              <button class="pxbtn selS" id="btnShort">▼ ШОРТ</button>
+            </div>
+            <label class="fld">ПЛЕЧО: <b id="levVal" style="color:#f0b90b;font-size:15px">x3</b> <span id="levLock" style="color:#f6465d"></span></label>
+            <input type="range" id="levRange" min="1" max="5" step="1" value="3">
+            <label class="fld" style="margin-top:2px">МАРЖА (свои деньги, $)</label>
+            <input type="number" id="marginInput" value="20" min="5" step="1">
+            <div class="chips">
+              <button class="chip" data-m="10">$10</button><button class="chip" data-m="25">$25</button><button class="chip" data-m="50">$50</button><button class="chip" data-m="100">$100</button><button class="chip" data-m="pct10">10%</button><button class="chip" data-m="pct25">25%</button><button class="chip" data-m="max">MAX</button>
+            </div>
+            <label class="fld"><input type="checkbox" id="tpOn" checked> ТЕЙК-ПРОФИТ (TP): цена вырастет/упадёт на %</label>
+            <input type="number" id="tpInput" value="8" min="0.5" step="0.5">
+            <label class="fld"><input type="checkbox" id="slOn" checked> СТОП-ЛОСС (SL): убыток ограничивается на % цены</label>
+            <input type="number" id="slInput" value="4" min="0.5" step="0.5">
+            <div id="calcBox">—</div>
+            <button class="pxbtn green" id="openTradeBtn">ОТКРЫТЬ ЛОНГ</button>
+            <div style="font-size:11.5px;color:#748093;line-height:1.45;margin-top:8px">💡 Плечо умножает и прибыль, и убыток. При движении цены против тебя на ~100/плечо % — ликвидация: маржа сгорает. Никогда не ставь всё на одну сделку!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======= SHOP ======= -->
+    <div id="shop" class="overlay hidden">
+      <div class="ovhead">
+        <span class="title">🛒 МАГАЗИН</span><span id="shopMoney" style="color:#0ecb81;font-weight:bold"></span>
+        <span style="flex:1"></span>
+        <div class="shoptabs">
+          <button class="stabb sel" data-tab="apartment">🏠 Квартира</button>
+          <button class="stabb" data-tab="setup">💻 Сетап</button>
+          <button class="stabb" data-tab="learn">🎓 Обучение</button>
+          <button class="stabb" data-tab="jobs">💼 Подработка</button>
+        </div>
+        <button class="pxbtn small" id="btnCloseShop">✕ [Esc]</button>
+      </div>
+      <div class="ovbody"><div id="shopGrid"></div></div>
+    </div>
+
+    <div id="resultPop" class="hidden">
+      <div id="rpTitle" style="font-weight:bold;letter-spacing:1px">СДЕЛКА ЗАКРЫТА</div>
+      <div class="rp" id="rpMoney">+$0</div>
+      <div id="rpText" style="font-size:13px;color:#c9d3e0;line-height:1.45;margin-top:5px"></div>
+      <button class="pxbtn small gold" id="rpOk" style="margin-top:10px">Понятно</button>
+    </div>
+
+    <div id="touchUI">
+      <div id="joy"><div id="joyKnob"></div></div>
+      <div class="tbtns">
+        <button class="tbtn" id="btnTouchTrade" aria-label="Трейдинг">📈</button>
+        <button class="tbtn" id="btnTouchShop" aria-label="Магазин">🛒</button>
+        <button class="tbtn gold-t" id="btnTouchE" aria-label="Действие">E</button>
+      </div>
+    </div>
+
+    <div id="fader"></div>
+  </div>
+
+  <div id="helpbar">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> или <kbd>←↑↓→</kbd> — движение (Shift — бег)</span>
+    <span><kbd>E</kbd> — действие: стол, кровать, душ, холодильник…</span>
+    <span><kbd>T</kbd> — терминал с MacBook</span>
+    <span><kbd>P</kbd> — телефон / магазин</span>
+    <span><kbd>Esc</kbd> — закрыть</span>
+  </div>
+  <div id="footNote">🎮 Hoodie Trader — обучающая пиксельная игра. Котировки стартуют с реальных цен (при доступности сети — Binance), дальше движутся как живой рынок: тренды, боковики, новости и волатильность. Это симулятор, не финансовый совет: в реальной жизни трейдинг сопряжён с риском потери денег.</div>
+</div>
+
+<!-- ======= MODAL ======= -->
+<div id="modal" class="centerov hidden"><div class="megacard" style="text-align:left"><div id="modalContent"></div>
+  <div style="text-align:right;margin-top:12px"><button class="pxbtn small" id="modalClose">✕ Закрыть</button></div></div></div>
+
+<!-- ======= START ======= -->
+<div id="startScreen" class="centerov">
+  <div class="megacard">
+    <svg class="pixman" width="96" height="110" viewBox="0 0 96 110" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="34" y="6" width="28" height="22" fill="#34353f" stroke="#8b95a5" stroke-width="2"/><rect x="42" y="14" width="12" height="16" fill="#f2c69b"/>
+      <rect x="26" y="26" width="44" height="10" fill="#34353f" stroke="#8b95a5" stroke-width="2"/><rect x="30" y="34" width="36" height="34" fill="#2b2c35" stroke="#8b95a5" stroke-width="2"/>
+      <rect x="48" y="40" width="30" height="20" fill="#c8ccd4" stroke="#e8ecf1" stroke-width="2"/><rect x="52" y="43" width="22" height="13" fill="#7dd3fc"/>
+      <rect x="34" y="68" width="12" height="28" fill="#a9adb6" stroke="#6b7078"/><rect x="50" y="68" width="12" height="28" fill="#a9adb6" stroke="#6b7078"/>
+      <rect x="32" y="96" width="16" height="8" fill="#e8ecf1"/><rect x="48" y="96" width="16" height="8" fill="#e8ecf1"/>
+    </svg>
+    <h2>Hoodie Trader<br><span style="color:#f0b90b;font-size:.62em">последние $100</span></h2>
+    <p>Ты — трейдер в серых спортивках и чёрной толстовке с капюшоном, с MacBook в руке. В кармане — <b style="color:#0ecb81">$100</b>, вокруг — убитая квартира: картон вместо кровати, скрипучий стул и миска пельменей в холодильнике.</p>
+    <p>Торгуй <b>лонгами и шортами</b> с плечом, ставь <b>TP и SL</b>, учись на живых графиках, прокачивай квартиру и рабочий сетап — и переезжай в <b style="color:#f0b90b">пентхаус за $30,000</b>. Каждый день списываются коммуналка и аренда. Проиграешь всё — иди курьером и начинай заново.</p>
+    <button class="pxbtn green optbtn" id="btnNew" style="text-align:center;font-size:18px">▶ НОВАЯ ИГРА</button>
+    <button class="pxbtn optbtn hidden" id="btnContinue" style="text-align:center;font-size:16px">↩ ПРОДОЛЖИТЬ СОХРАНЕНИЕ</button>
+    <button class="pxbtn optbtn" id="btnHow" style="text-align:center">❓ Как играть</button>
+    <p style="font-size:12px;color:#748093">⌨️ ПК: WASD — движение · E — действие · T — трейдинг · P — магазин<br>📱 Телефон: поверни горизонтально — слева джойстик, справа кнопки E / 📈 / 🛒 · Прогресс сам сохраняется в браузере</p>
+  </div>
+</div>
+
+<!-- ======= END ======= -->
+<div id="endScreen" class="centerov hidden">
+  <div class="megacard">
+    <h2 id="endTitle">🏆 ТЫ В ПЕНТХАУСЕ!</h2>
+    <p id="endStats"></p>
+    <button class="pxbtn green optbtn" id="btnEndContinue" style="text-align:center">▶ Продолжить играть</button>
+    <button class="pxbtn optbtn" id="btnEndRestart" style="text-align:center">↺ Новая игра</button>
+  </div>
+</div>
+
+<!-- ======= ROTATE (phones portrait) ======= -->
+<div id="rotateOverlay">
+  <div class="rcard">
+    <span class="phone-ico">📱</span>
+    <h2>Поверни телефон</h2>
+    <p>Hoodie Trader играется в горизонтальном положении — так удобно ходить с джойстика и следить за графиками, как в обычных мобильных играх.</p>
+    <button class="pxbtn small" id="btnForcePortrait">Играть в портрете всё равно</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= UTILS ================= */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const fmt$=v=>(v<0?"-$":"$")+Math.abs(Math.round(v)).toLocaleString("ru-RU");
+function fmtPrice(sym,p){const d=(sym==="DOGE")?4:2;return p.toLocaleString("ru-RU",{minimumFractionDigits:d,maximumFractionDigits:d});}
+const nowTotal=()=>state.day*1440+state.minutes;
+const pad2=n=>String(n).padStart(2,"0");
+function clockStr(){const h=Math.floor(state.minutes/60),m=Math.floor(state.minutes%60);return pad2(h)+":"+pad2(m);}
+
+/* ================= SOUND (tiny synth, no files) ================= */
+let audioCtx=null, soundOn=true;
+function beep(freq,dur,type,vol,when){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const t=audioCtx.currentTime+(when||0);
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"square";o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sfx={
+  click:()=>beep(660,.07,"square",.05),
+  open:()=>{beep(523,.09,"square",.06);beep(784,.12,"square",.06,.08);},
+  win:()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.14,"square",.06,i*.09));},
+  lose:()=>{[392,330,262,196].forEach((f,i)=>beep(f,.16,"sawtooth",.045,i*.1));},
+  buy:()=>{beep(880,.08,"square",.06);beep(1174,.14,"square",.06,.07);},
+  eat:()=>beep(220,.15,"triangle",.08),
+  note:()=>beep(990,.1,"square",.05),
+};
+
+/* ================= DATA ================= */
+const ASSETS={
+  BTC:{name:"BTC/USDT",start:94250,vol:0.0014,color:"#f0b90b",unlock:0},
+  ETH:{name:"ETH/USDT",start:3320,vol:0.0019,color:"#8fa8ff",unlock:0},
+  SOL:{name:"SOL/USDT",start:214,vol:0.0030,color:"#34d399",unlock:0},
+  DOGE:{name:"DOGE/USDT",start:0.182,vol:0.0048,color:"#e8c07a",unlock:1000},
+  GOLD:{name:"GOLD",start:2912,vol:0.0009,color:"#ffd700",unlock:5000},
+};
+const UPGRADES=[
+ {id:"plant",cat:"apartment",name:"🌿 Растение в горшке",price:40,desc:"+Настроение, когда поливаешь его. Уют начинается с мелочей."},
+ {id:"lamp",cat:"apartment",name:"💡 Настольная лампа",price:60,desc:"Вечером в комнате светло и уютно. +5 к настроению."},
+ {id:"rug",cat:"apartment",name:"🧶 Тёплый ковёр",price:90,desc:"Больше не холодно ногам. +Настроение после сна."},
+ {id:"bed1",cat:"apartment",name:"🛏 Нормальная кровать",price:120,desc:"Вместо картона — настоящий матрас. Сон восстанавливает 80 энергии."},
+ {id:"desk1",cat:"apartment",name:"🪑 Крепкий стол",price:150,desc:"MacBook больше не шатается. Фокус при торговле расходуется медленнее."},
+ {id:"chair1",cat:"apartment",name:"🎮 Игровое кресло",price:250,desc:"Спина скажет спасибо. Ещё меньше устаёшь за терминалом."},
+ {id:"shower1",cat:"apartment",name:"🚿 Ремонт душа",price:350,desc:"Горячая вода и напор! Душ даёт +25 настроения вместо +15."},
+ {id:"sofa1",cat:"apartment",name:"🛋 Диван",price:400,desc:"Отдых у телевизора восстанавливает настроение гораздо лучше."},
+ {id:"fridge1",cat:"apartment",name:"🧊 Новый холодильник",price:500,desc:"Продукты не портятся: еда даёт +10 энергии."},
+ {id:"tv1",cat:"apartment",name:"📺 Телевизор 55\"",price:700,desc:"Отдых и учебные видео. Настроение растёт быстрее."},
+ {id:"kitchen1",cat:"apartment",name:"🍳 Ремонт кухни",price:1200,desc:"Готовить приятно: домашняя еда +10 энергии."},
+ {id:"bath1",cat:"apartment",name:"🛁 Ремонт ванной",price:1200,desc:"Красивая плитка и зеркало. Душ +10 настроения."},
+ {id:"repair",cat:"apartment",name:"🔨 Ремонт всей квартиры",price:2000,desc:"Свежие стены, нормальный свет. Настроение почти не падает."},
+ {id:"penthouse",cat:"apartment",name:"🏠 ПЕНТХАУС",price:30000,desc:"Панорамные окна, собственная кофейня и вид на город. ФИНАЛ ИГРЫ. Нужен ремонт квартиры.",req:"repair"},
+ {id:"macstand",cat:"setup",name:"💻 Подставка MacBook + SSD",price:220,desc:"Шея не болит, проекты не висят. +Фокус."},
+ {id:"internet1",cat:"setup",name:"🌐 Быстрый интернет",price:300,desc:"Комиссии брокера −20%: сделки дешевле."},
+ {id:"keyboard1",cat:"setup",name:"⌨️ Механическая клавиатура",price:120,desc:"Кликаешь быстрее, чувствуешь себя про. +5 фокуса."},
+ {id:"coffee1",cat:"setup",name:"☕ Кофемашина",price:180,desc:"Эспрессо на кухне: +25 энергии и +10 фокуса (кулдаун 3 часа)."},
+ {id:"ac1",cat:"setup",name:"❄️ Кондиционер",price:650,desc:"Не жарко: настроение падает вдвое медленнее."},
+ {id:"monitor2",cat:"setup",name:"🖥 Второй монитор",price:800,desc:"График крупнее, подсказка тренда точнее (+15% точности)."},
+ {id:"stream1",cat:"setup",name:"🎥 Камера для стрима",price:900,desc:"Стримь сделки: открывается подработка «Стример» до $90."},
+ {id:"internet2",cat:"setup",name:"🚀 Оптоволокно гигабит",price:1000,desc:"Комиссии −45% суммарно. График летает.",req:"internet1"},
+ {id:"pc1",cat:"setup",name:"🖥 Мощный ПК",price:1500,desc:"Индикаторы точнее (+15%), фокус почти не тратится."},
+];
+const LESSONS=[
+ {id:"base",name:"📘 База: лонг, шорт, плечо",price:0,desc:"Что значит купить и продать без покупки. Бесплатно — начни с этого!",
+  qs:[{q:"ЛОНГ — это…",o:["Ставка на рост цены","Ставка на падение цены","Покупка долларов"],a:0,e:"Лонг = заработаешь, если цена вырастет."},
+      {q:"При плече x10 маржа $20 даёт позицию на…",o:["$20","$200","$2000"],a:1,e:"$20 × 10 = $200. Прибыль и убыток умножаются на 10."},
+      {q:"Ликвидация при плече x10 случится примерно при движении против тебя на…",o:["100% цены","10% цены","1% цены"],a:1,e:"≈100/плечо % = 10%. Дальше биржа закрывает позицию и маржа сгорает."}]},
+ {id:"risk",name:"🛡 Риск-менеджмент: правило 1–2%",price:100,desc:"Сколько терять в одной сделке, чтобы не слить депозит. Открывает плечо до x10 при балансе от $500.",
+  qs:[{q:"Депозит $1000. Рискуешь 1% на сделку. Это…",o:["$10","$100","Всё сразу"],a:0,e:"1% от $1000 = $10. Так серия убытков не убьёт депозит."},
+      {q:"После 3 убытков подряд правильное действие:",o:["Удвоить ставку, чтобы отыграться","Сделать перерыв и проанализировать","Торговать на все деньги"],a:1,e:"Пауза! Месть рынку — главный враг трейдера."},
+      {q:"Лучший стоп-лосс ставится так, чтобы он зависел от…",o:["Твоего плохого настроения","Рискуемой суммы и структуры графика","Случайного числа"],a:1,e:"Сначала сумма риска, потом цена стопа под неё."}]},
+ {id:"tpsl",name:"🎯 TP и SL: как фиксировать результат",price:150,desc:"Тейк-профит и стоп-лосс: выставляй ДО входа. Соотношение 2:1 — твой друг.",
+  qs:[{q:"Сделка открыта. TP и SL лучше ставить…",o:["Когда станет страшно","Сразу при открытии","Никогда, я сам закрою"],a:1,e:"Эмоции врут. План — сразу, пока холодная голова."},
+      {q:"TP +8%, SL −4% при плече x5 и марже $100. Прибыль при TP:",o:["$8","$40","$400"],a:1,e:"8% × 5 × $100 = $40 (минус комиссия). Убыток при SL: $20. Риск/прибыль = 1:2."},
+      {q:"Цена коснулась SL. Ты:",o:["Принял убыток и пошёл дальше","Открыл вдвое больше","Написал гневный пост брокеру"],a:0,e:"SL — это плата за обучение. Принял, записал, живёшь дальше."}]},
+ {id:"trend",name:"📈 Тренд и SMA: торгуй по течению",price:300,desc:"Скользящие средние показывают направление. Подсказка тренда в терминале станет точнее.",
+  qs:[{q:"SMA20 выше SMA50 и растёт. Наиболее вероятный вывод:",o:["Вниз точно пойдёт","Восходящий тренд, ищем лонги","Ничего не значит"],a:1,e:"Краткая средняя выше длинной — тренд вверх."},
+      {q:"В боковике (флэте) лучше всего…",o:["Торговать меньше и аккуратнее","Ставить максимальное плечо","Лонг и шорт одновременно на весь депозит"],a:0,e:"Во флэте сигналы шумят. Терпение экономит деньги."},
+      {q:"Свеча — это информация о ценах за период: открытие, максимум, минимум и…",o:["Настроение покупателей","Закрытие","Курс доллара"],a:1,e:"OHLC: open, high, low, close — закрытие самое важное."}]},
+ {id:"leverage",name:"⚡ Плечо без ликвидации",price:500,desc:"Как выбирать плечо под волатильность. Открывает плечо до x20.",
+  qs:[{q:"DOGE прыгает на ±4% за час. Плечо x20 опасно, потому что…",o:["Комиссия высокая","Ликвидация при движении ~5% — прямо внутри шума","Налоги"],a:1,e:"При x20 ликвидация ≈5%. Для DOGE это обычный чих рынка."},
+      {q:"Безопаснее маленькое плечо, если…",o:["Широкий стоп и большой депозит позволяют рисковать 1%","Хочется адреналина","Друг посоветовал"],a:0,e:"Плечо подбирают под размер стопа и риск, а не наоборот."},
+      {q:"Маржа $50, плечо x10, цена упала на 9% против лонга. Что близко?",o:["Ликвидация","TP","Ничего"],a:0,e:"Ликвидация при x10 ≈9–10%. Почти сгорело."}]},
+ {id:"psych",name:"🧠 Психология: эмоции — главный соперник",price:1000,desc:"Тильт, FOMO и жадность. Финальный урок ценой в спокойствие.",
+  qs:[{q:"Ты только что потерял $80 на депозит $100. Следующее действие:",o:["Срочно открыть на $80","Закрыть MacBook, перерыв","Открыть x20 на всё"],a:1,e:"Тильт = торговля на эмоциях. Закрыл ноут — спас депозит."},
+      {q:"FOMO — это…",o:["Страх упустить движение и вход в сделку от паники","Тип ордера","Название монеты"],a:0,e:"Пропустил вход? Рынок даст ещё 100 шансов. Паника — нет."},
+      {q:"Жадность после +40% по сделке чаще всего приводит к…",o:["Убытку: прибыль не фиксируют и рынок разворачивается","Вечной прибыли","Ничему"],a:0,e:"Фиксируй по плану (TP!) и двигай стоп в безубыток."}]},
+];
+const JOBS=[
+ {id:"courier",name:"🛵 Курьер",pay:40,energy:25,cdH:4,desc:"Развози заказы по городу. +$40, −25 энергии."},
+ {id:"free",name:"💻 Фриланс-заказ",pay:65,energy:30,cdH:6,desc:"Сделай лендинг для малого бизнеса. +$65, −30 энергии.",reqSkill:1},
+ {id:"tutor",name:"🎓 Репетитор по трейдингу",pay:120,energy:35,cdH:8,desc:"Научи новичка базе. Нужен урок «База» и 10 сделок. +$120.",reqLesson:"base",reqTrades:10},
+ {id:"stream",name:"🎥 Стрим сделок",pay:90,energy:25,cdH:6,desc:"Зрители смотрят, как ты торгуешь. Нужна камера.",reqUpgrade:"stream1"},
+];
+const QUESTS=[
+ {id:"q1",text:"Подойди к столу (нажми E у MacBook) или открой терминал [T]",done:()=>!!(flags.openedTerm)},
+ {id:"q2",text:"Соверши первую сделку: выбери ЛОНГ/ШОРТ и нажми «Открыть»",done:()=>stats.trades>=1},
+ {id:"q3",text:"Пройди бесплатный урок «База» в магазине [P] → Обучение",done:()=>state.learned.includes("base")},
+ {id:"q4",text:"Открой сделку с включёнными TP и SL",done:()=>!!flags.tpSlUsed},
+ {id:"q5",text:"Закрой первую сделку и посмотри результат",done:()=>stats.closed>=1},
+ {id:"q6",text:"Заработай баланс $200",done:()=>(state.maxMoney||state.money)>=200},
+ {id:"q7",text:"Купи первое улучшение для квартиры или сетапа [P]",done:()=>state.upgrades.length>=1},
+ {id:"q8",text:"Закрой 5 сделок",done:()=>stats.closed>=5},
+ {id:"q9",text:"Достигни баланса $1,000 и открой DOGE",done:()=>(state.maxMoney||state.money)>=1000},
+ {id:"q10",text:"Закрой 15 сделок и не забудь про TP/SL!",done:()=>stats.closed>=15},
+ {id:"q11",text:"Достигни баланса $10,000",done:()=>(state.maxMoney||state.money)>=10000},
+ {id:"q12",text:"Купи 10 улучшений (квартира + сетап)",done:()=>state.upgrades.length>=10},
+ {id:"q13",text:"Сделай ремонт квартиры и накопи $30,000 на пентхаус",done:()=>state.upgrades.includes("penthouse")},
+];
+
+/* ================= STATE ================= */
+let state, market, flags, stats, started=false, uiOpen=false;
+function defaultState(){
+  return {
+    money:100, maxMoney:100, day:1, minutes:8*60, energy:82, mood:68, focus:60,
+    upgrades:[], learned:[], skills:{analysis:0,discipline:0,risk:0},
+    positions:[], history:[], jobsCd:{}, interCd:{}, catX:50, catY:50,
+    totalEarned:0, rentDueDay:8, wonShown:false, sound:true,
+  };
+}
+let player={x:810,y:310,w:30,h:38,dir:"down",moving:false,frame:0,walkT:0};
+function resetStats(){stats={trades:0,closed:0,wins:0,losses:0,realized:0,best:0,liq:0,streak:0,worstStreak:0};return stats;}
+function resetFlags(){flags={openedTerm:false,tpSlUsed:false,lossStreak:0,lastCloseT:0};return flags;}
+
+/* ================= MARKET ================= */
+let mktTickCount=0, silentMarket=false, pendingResults=[];
+function genAsset(sym,def){
+  const pts=[def.start*0.94];let drift=0;
+  for(let i=1;i<200;i++){
+    if(i%45===0)drift=rand(-1,1)*def.vol*0.9;
+    pts.push(pts[i-1]*(1+drift+gauss()*def.vol));
+  }
+  const scale=def.start/pts[pts.length-1];
+  for(let i=0;i<pts.length;i++)pts[i]*=scale;
+  const candles=[];
+  for(let i=0;i<pts.length-1;i+=2){
+    const o=pts[i],c=pts[i+1];
+    candles.push({o,h:Math.max(o,c)*(1+Math.random()*def.vol*.6),l:Math.min(o,c)*(1-Math.random()*def.vol*.6),c});
+  }
+  return {sym,price:def.start,vol:def.vol,candles,cur:{o:def.start,h:def.start,l:def.start,c:def.start},
+          drift:rand(-1,1)*def.vol*.6,regimeLeft:rand(90,200),tickInCandle:0,news:""};
+}
+function initMarket(savedPrices){
+  market={};
+  for(const sym in ASSETS){
+    const a=genAsset(sym,ASSETS[sym]);
+    if(savedPrices&&savedPrices[sym]){
+      const target=savedPrices[sym],ratio=target/a.price;
+      a.price=target;a.cur={o:target,h:target,l:target,c:target};
+      a.candles.forEach(c=>{c.o*=ratio;c.h*=ratio;c.l*=ratio;c.c*=ratio;});
+    }
+    market[sym]=a;
+  }
+}
+function sma(a,n){
+  const cs=a.candles;if(cs.length<n)return a.price;
+  let s=0;for(let i=cs.length-n;i<cs.length;i++)s+=cs[i].c;return s/n;
+}
+function tickMarket(){
+  mktTickCount++;
+  for(const sym in market){
+    const a=market[sym],def=ASSETS[sym];
+    a.regimeLeft--;
+    if(a.regimeLeft<=0){
+      a.regimeLeft=Math.floor(rand(90,200));
+      const sgn=Math.random()<.5?-1:1;
+      a.drift=sgn*rand(0.35,0.85)*def.vol; // persistent, chart-readable trends
+    }
+    if(Math.random()<0.0015){ // spike
+      const sp=(Math.random()<.5?-1:1)*def.vol*rand(4,8);
+      a.drift=clamp(a.drift+sp,-def.vol*2.2,def.vol*2.2);
+      if(!silentMarket)newsEvent(sym,a);
+    }
+    const chg=a.drift+gauss()*def.vol;
+    a.price=Math.max(a.price*(1+chg),def.start*0.05);
+    a.cur.c=a.price;a.cur.h=Math.max(a.cur.h,a.price);a.cur.l=Math.min(a.cur.l,a.price);
+    a.tickInCandle++;
+    if(a.tickInCandle>=4){
+      a.tickInCandle=0;a.candles.push({...a.cur});
+      if(a.candles.length>220)a.candles.shift();
+      a.cur={o:a.price,h:a.price,l:a.price,c:a.price};
+    }
+  }
+  updatePositions();
+  if(mktTickCount%150===0&&!silentMarket){
+    const syms=Object.keys(market);const sym=syms[Math.floor(Math.random()*syms.length)];
+    newsEvent(sym,market[sym]);
+  }
+  if(!silentMarket&&pendingResults.length){
+    pendingResults.forEach(r=>showTradeResult(r));
+    pendingResults=[];
+  }
+  renderTerminalLive();
+}
+function newsEvent(sym,a){
+  const up=a.drift>=0;
+  const textsUp=["инвестфонды активно покупают","киты выводят монеты с бирж — предложение падает","рынок ждёт хорошие новости, аппетит к риску растёт","крупный покупатель зашёл на рынок"];
+  const textsDn=["после роста началась фиксация прибыли","киты переместили монеты на биржи — ждут продажи","рынка боятся неопределённости, деньги уходят в защитные активы","техническая коррекция после перегрева"];
+  const t=Math.random()<.5?textsUp:textsDn;
+  a.drift=(Math.random()<.5?-1:1)*ASSETS[sym].vol*rand(.7,1.5);
+  a.news=a.drift>=0?"📈 "+sym+": "+textsUp[Math.floor(Math.random()*textsUp.length)]:"📉 "+sym+": "+textsDn[Math.floor(Math.random()*textsDn.length)];
+  $("newsLine").textContent="📰 "+a.news+" Следи за свечами!";
+  toast("📰 <b>Новости рынка:</b> "+a.news, a.drift>=0?"good":"bad");
+  sfx.note();
+}
+
+/* ================= WORLD / MAP ================= */
+const WORLD={w:1600,h:900};
+const WALLS=[
+ // outer
+ [0,0,1600,18],[0,882,1600,18],[0,0,18,900],[1582,0,18,900],
+ // bath bottom (gap 185-315)
+ [0,400,185,14],[315,400,205,14],
+ // x=520 vertical (gaps 255-385 living, 620-715 hall->balcony)
+ [520,0,14,255],[520,385,14,235],[520,715,14,167],
+ // x=1080 vertical (gap 205-335)
+ [1080,0,14,205],[1080,335,14,225],
+ // living south (gap 710-830)
+ [520,580,190,14],[830,580,250,14],
+ // kitchen south
+ [1080,560,502,14],
+];
+const has=id=>state.upgrades.includes(id);
+function getSolids(){
+  const s=[
+    {x:545,y:36,w:150,h:130,id:"bed"},{x:676,y:44,w:248,h:78,id:"desk"},
+    {x:752,y:392,w:196,h:72,id:"sofa"},{x:1016,y:400,w:52,h:150,id:"tv"},
+    {x:1500,y:26,w:72,h:124,id:"fridge"},{x:1180,y:26,w:300,h:56,id:"counter"},
+    {x:1252,y:252,w:168,h:96,id:"ktable"},{x:36,y:36,w:150,h:150,id:"shower"},
+    {x:36,y:300,w:96,h:72,id:"toilet"},{x:356,y:30,w:140,h:66,id:"sink"},
+    {x:36,y:600,w:150,h:200,id:"wardrobe"},{x:366,y:760,w:130,h:76,id:"phonetable"},
+    {x:548,y:206,w:110,h:44,id:"shelf"},{x:1400,y:640,w:90,h:60,id:"bchair"},
+  ];
+  if(has("plant"))s.push({x:960,y:470,w:40,h:40,id:"plant"});
+  if(has("lamp"))s.push({x:700,y:36,w:34,h:34,id:"lamp"});
+  return s;
+}
+const INTERACT=[
+ {id:"desk",x:800,y:140,label:"MacBook — Торговля"},
+ {id:"bed",x:712,y:105,label:"Кровать — Спать"},
+ {id:"sofa",x:850,y:478,label:"Диван / ТВ — Отдых и учёба"},
+ {id:"shelf",x:603,y:262,label:"Книги — Обучение"},
+ {id:"fridge",x:1536,y:162,label:"Холодильник — Еда"},
+ {id:"coffee",x:1300,y:94,label:"Кофемашина — Эспрессо"},
+ {id:"shower",x:112,y:196,label:"Душ — Освежиться"},
+ {id:"toilet",x:84,y:384,label:"Туалет"},
+ {id:"sink",x:426,y:106,label:"Умыться"},
+ {id:"ktable",x:1336,y:300,label:"Кухонный стол — Передохнуть"},
+ {id:"phone",x:431,y:848,label:"Телефон — Магазин и подработка"},
+ {id:"balcony",x:800,y:820,label:"Балкон — Посмотреть на город"},
+ {id:"plant",x:980,y:512,label:"Растение — Полить"},
+ {id:"cat",x:0,y:0,label:"Кот Борис — Погладить"},
+ {id:"door",x:290,y:856,label:"Входная дверь"},
+ {id:"window",x:800,y:60,label:"Окно"},
+];
+function nearestInteract(){
+  let best=null,bd=1e9;
+  for(const it of INTERACT){
+    if(it.id==="coffee"&&!has("coffee1"))continue;
+    if(it.id==="plant"&&!has("plant"))continue;
+    if(it.id==="cat")continue; // handled separately below
+    const d=Math.hypot(player.x-it.x,player.y-it.y);
+    if(d<86&&d<bd){bd=d;best=it;}
+  }
+  const cd=Math.hypot(player.x-state.catX,player.y-state.catY);
+  if(cd<64){const it=INTERACT.find(i=>i.id==="cat");if(cd<bd)best=it;}
+  return best;
+}
+function collides(nx,ny){
+  const p={x:nx-14,y:ny-34,w:28,h:34};
+  const rects=WALLS.map(w=>({x:w[0],y:w[1],w:w[2],h:w[3]})).concat(getSolids());
+  for(const r of rects){
+    if(p.x<r.x+r.w&&p.x+p.w>r.x&&p.y<r.y+r.h&&p.y+p.h>r.y)return true;
+  }
+  return false;
+}
+
+/* ================= SAVE / LOAD ================= */
+const SAVE_KEY="hoodieTraderSaveV1";
+function saveGame(silent){
+  if(!started)return;
+  try{
+    const prices={};for(const s in market)prices[s]=market[s].price;
+    localStorage.setItem(SAVE_KEY,JSON.stringify({state,player:{x:player.x,y:player.y},prices,stats,flags,mktTickCount}));
+    if(!silent)toast("💾 Игра сохранена","good");
+  }catch(e){ if(!silent)toast("⚠ Не удалось сохранить (localStorage недоступен)","bad"); }
+}
+function loadSave(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    return JSON.parse(raw);
+  }catch(e){return null;}
+}
+function applySave(sv){
+  state=Object.assign(defaultState(),sv.state);
+  stats=Object.assign({trades:0,closed:0,wins:0,losses:0,realized:0,best:0,liq:0,streak:0,worstStreak:0},sv.stats||{});
+  flags=Object.assign(resetFlags(),sv.flags||{});
+  player.x=(sv.player&&sv.player.x)||810;player.y=(sv.player&&sv.player.y)||310;
+  mktTickCount=sv.mktTickCount||0;
+  initMarket(sv.prices||null);
+}
+
+/* ================= HUD / QUESTS / TOASTS ================= */
+function traderLevel(){
+  const pts=stats.trades+stats.closed+state.skills.analysis+state.skills.discipline+state.skills.risk+state.learned.length*3;
+  if(pts>=60)return"🐳 Кит рынка";if(pts>=40)return"🦈 Акула";if(pts>=25)return"🐺 Опытный волк";
+  if(pts>=15)return"📈 Трейдер";if(pts>=7)return"🌱 Продвинутый новичок";return"🐣 Новичок";
+}
+function equity(){
+  let e=state.money;
+  for(const p of state.positions){const pr=market[p.sym].price;e+=p.margin+posGrossPnl(p,pr)-posCloseFee(p);}
+  return e;
+}
+function updateHUD(){
+  if(state.money>(state.maxMoney||0))state.maxMoney=state.money;
+  $("hudMoney").textContent=fmt$(state.money)+(state.positions.length?` · поз. ${state.positions.length}`:"");
+  $("hudDay").textContent=`День ${state.day} · ${clockStr()}`;
+  const setBar=(id,txt,v)=>{$(id).querySelector("i").style.width=clamp(v,0,100)+"%";$(txt).textContent=Math.round(clamp(v,0,100))+"%";};
+  setBar("enBar","enTxt",state.energy);setBar("moBar","moTxt",state.mood);setBar("foBar","foTxt",state.focus);
+  $("hudLevel").textContent=traderLevel();
+  const pct=clamp(state.money/30000*100,0,100);
+  $("goalFill").style.width=pct+"%";
+  $("goalText").textContent=has("penthouse")?"🏆 Пентхаус куплен! Ты — легенда района.":
+    `${fmt$(state.money)} / $30,000 · ${fmt$(Math.max(0,30000-state.money))} до пентхауса · сделок: ${stats.closed}`;
+  // quest
+  const q=QUESTS.find(q=>!q.done());
+  $("questText").textContent=q?q.text:"🏆 Все задания выполнены! Просто богатей и кайфуй.";
+  const shopM=$("shopMoney");if(shopM)shopM.textContent="Баланс: "+fmt$(state.money);
+}
+let toastTimer={};
+function toast(html,kind){
+  const box=$("toastBox");
+  const el=document.createElement("div");el.className="toast "+(kind||"");el.innerHTML=html;
+  box.appendChild(el);
+  while(box.children.length>4)box.removeChild(box.firstChild);
+  setTimeout(()=>{el.style.opacity="0";el.style.transition="opacity .4s";setTimeout(()=>el.remove(),420);},4600);
+}
+function checkQuests(){
+  // rewards for crossing milestones handled by flagging in quest tracker (detect completion transitions)
+  const prev=QUESTS.findIndex(q=>!q.done());
+  updateHUD();
+  return prev;
+}
+let lastQuestIdx=-1;
+function pollQuests(){
+  const idx=QUESTS.findIndex(q=>!q.done());
+  if(lastQuestIdx===-1){lastQuestIdx=idx;return;}
+  if(idx>lastQuestIdx){
+    sfx.win();
+    toast("📌 <b>Задание выполнено!</b> Новое: "+(QUESTS[idx]?QUESTS[idx].text:"Финал!"),"gold");
+    if(idx===6||idx===9){state.money+=50;toast("🎁 Бонус за прогресс: <b>+$50</b>","gold");}
+  }
+  lastQuestIdx=idx;
+}
+
+/* ================= MODALS / CHOICES ================= */
+let choiceCbs=[];
+function openModal(html){
+  $("modalContent").innerHTML=html;
+  $("modal").classList.remove("hidden");uiOpen=true;
+}
+function closeModal(){$("modal").classList.add("hidden");state._modal=false;uiOpen=anyOverlayOpen();}
+function showChoice(title,text,options){
+  choiceCbs=options.map(o=>o.fn);
+  let h=`<h3 style="margin:2px 0 6px">${title}</h3>`;
+  if(text)h+=`<p style="color:#aeb9c8;line-height:1.45;margin:4px 0 10px">${text}</p>`;
+  options.forEach((o,i)=>{h+=`<button class="pxbtn optbtn" data-choice="${i}">${o.label}${o.sub?`<small>${o.sub}</small>`:""}</button>`;});
+  openModal(h);
+}
+function anyOverlayOpen(){
+  return !$("terminal").classList.contains("hidden")||!$("shop").classList.contains("hidden")||!$("modal").classList.contains("hidden");
+}
+$("modalContent").addEventListener("click",e=>{
+  const b=e.target.closest("[data-choice]");
+  if(b){const fn=choiceCbs[+b.dataset.choice];closeModal();if(fn)fn();return;}
+  const qb=e.target.closest("[data-quiz]");
+  if(qb){answerQuiz(+qb.dataset.quiz);return;}
+});
+$("modalClose").addEventListener("click",()=>{closeModal();sfx.click();});
+
+/* ================= ACTIONS (interactables) ================= */
+function cdReady(id,hours){
+  const until=state.interCd[id]||0;
+  return nowTotal()>=until;
+}
+function setCd(id,hours){state.interCd[id]=nowTotal()+hours*60;}
+function addStats(k,v){state[k]=clamp(state[k]+v,0,100);}
+function passTime(min){state.minutes+=min;normalizeTime(false);}
+function normalizeTime(chargeDaily){
+  while(state.minutes>=1440){
+    state.minutes-=1440;state.day++;
+    const util=2+state.upgrades.length*0.4+(has("penthouse")?40:0);
+    state.money-=util;
+    let msg=`🌅 <b>День ${state.day}.</b> Коммуналка −${fmt$(util)}.`;
+    if(state.day===state.rentDueDay){
+      const rent=35+state.upgrades.filter(u=>u!=="penthouse").length*12+(has("repair")?120:0)+(has("penthouse")?600:0);
+      state.money-=rent;state.rentDueDay+=7;
+      msg+=` 🏠 Аренда −${fmt$(rent)}.`;
+      if(state.money<30)msg+=" ⚠ Денег мало! Подработайте [P] → Подработка.";
+      toast(msg,"bad");beep(180,.3,"sawtooth",.06);
+    }else toast(msg,"gold");
+    if(state.money<-200){gameOver();}
+  }
+}
+function doInteract(id){
+  sfx.click();
+  switch(id){
+    case "desk": openTerminal(); break;
+    case "window": {
+      const tips=["За окном город. Где-то там люди скупают твои проблемные активы… то есть монеты.","На улице дождь. Хорошая погода, чтобы не слить депозит по жаре.","Видишь тот дом? Через несколько тысяч удачных сделок в нём будет твоя квартира."];
+      toast("🪟 "+tips[Math.floor(Math.random()*tips.length)]);addStats("mood",3);break;}
+    case "door": toast("🚪 Дверь ведёт в подъезд, а дальше — в подъездную жизнь курьера. Работа — в телефоне [P].");break;
+    case "bed": showChoice("🛏 Кровать","Картонная коробка — не лучшая кровать, но спать где-то надо. Восстановление: "+(has("bed1")?80:55)+" энергии.",
+      [{label:"😴 Спать до утра",sub:"День закончится, рынок поработает без тебя. Открытые позиции могут закрыться по TP/SL.",fn:sleepUntilMorning},
+       {label:"💤 Дремать 2 часа",sub:"+25 энергии",fn:()=>{passTime(120);state.energy=clamp(state.energy+25,0,100);silentMarket=true;for(let i=0;i<40;i++)tickMarket();silentMarket=false;flushPendingToasts();toast("💤 Ты поспал 2 часа. +25 энергии","good");updateHUD();}},
+       {label:"🙅 Не сейчас",fn:()=>{}}]);break;
+    case "sofa": {
+      const opts=[{label:"📺 Посмотреть что-нибудь",sub:has("sofa1")||has("tv1")?"+15 настроения, отдых":"На полу смотреть нечего. +Настроение вырастет с диваном/ТВ",fn:()=>{passTime(45);addStats("mood",has("tv1")||has("sofa1")?16:5);addStats("energy",4);toast("📺 Отдохнул. Настроение +","good");}},
+        {label:"🎓 Учебные видео",sub:"Уроки и тесты в магазине",fn:()=>openShop("learn")},
+        {label:"📰 Новости рынка",sub:"Что движет ценами сейчас?",fn:()=>{const syms=Object.keys(market);const s=syms[Math.floor(Math.random()*syms.length)];newsEvent(s,market[s]);}}];
+      showChoice("🛋 Диван / ТВ","Передохни. Трейдер без отдыха — ходячий слив депозита.",opts);break;}
+    case "shelf": openShop("learn");break;
+    case "phone": openShop("apartment");break;
+    case "fridge": {
+      const foodBonus=has("fridge1")?10:0, cookBonus=has("kitchen1")?10:0;
+      showChoice("🧊 Холодильник","Выбери, чем подкрепиться. Время: +20 минут.",
+       [{label:`🥟 Пельмени из пятерочки — $5`,sub:`+${25+foodBonus} энергии, настроение −2. Классика трейдера.`,fn:()=>eat(5,25+foodBonus,-2,"Пельмени.")},
+        {label:`🍝 Домашняя еда — $15`,sub:`+${45+foodBonus+cookBonus} энергии, +5 настроения.`,fn:()=>eat(15,45+foodBonus+cookBonus,5,"Домашняя еда.")},
+        {label:`🍣 Суши — $40`,sub:`+${65+foodBonus+cookBonus} энергии, +15 настроения. Жизнь удалась.`,fn:()=>eat(40,65+foodBonus+cookBonus,15,"Суши!")}]);
+      break;}
+    case "coffee": {
+      if(!cdReady("coffee",3)){toast("☕ Кофемашина ещё греется. Подожди до "+Math.floor((state.interCd.coffee-nowTotal())/60)+" ч");break;}
+      setCd("coffee",3);passTime(10);addStats("energy",25);addStats("focus",12);addStats("mood",4);
+      toast("☕ Эспрессо выпит! +25 энергии, +12 фокуса","good");sfx.eat();spawnParticles(player.x,player.y-30,"#f0b90b");break;}
+    case "shower": {
+      if(!cdReady("shower",1)){toast("🚿 Вода ещё не нагрелась.");break;}
+      setCd("shower",1);passTime(25);
+      const m=(has("shower1")?25:15)+(has("bath1")?10:0);
+      addStats("mood",m);addStats("focus",10);addStats("energy",-3);
+      toast(`🚿 Тёплый душ: +${m} настроения, голова прояснилась`,"good");sfx.eat();break;}
+    case "toilet": passTime(8);addStats("energy",3);toast("🚽 Пару минут тишины. +3 энергии. Иногда это лучший брифинг.");break;
+    case "sink": {
+      if(!cdReady("sink",2)){toast("💧 Лицо уже мокрое.");break;}
+      setCd("sink",2);passTime(10);addStats("focus",8);addStats("mood",4);toast("💧 Умылся холодной водой: +8 фокуса","good");break;}
+    case "ktable": {passTime(20);addStats("mood",5);addStats("energy",6);toast("🍽 Передохнул на кухне. +6 энергии, +5 настроения","good");break;}
+    case "balcony": {
+      if(!cdReady("balcony",4)){toast("🌆 Ты только что был на балконе.");break;}
+      setCd("balcony",4);passTime(15);addStats("mood",10);
+      const tips=["Городская суета кажется такой далёкой. Вдохновляет на работу.","Сосед напротив опять торгует с балкона. Конкурент.","Тишина сверху помогает думать о графиках."];
+      toast("🌆 "+tips[Math.floor(Math.random()*tips.length)]+" +10 настроения","good");break;}
+    case "plant": {
+      if(!cdReady("plant",6)){toast("🌿 Растение ещё не хочет пить.");break;}
+      setCd("plant",6);addStats("mood",6);toast("🌿 Полил растение. Оно кивнуло. +6 настроения","good");break;}
+    case "cat": {
+      if(!cdReady("cat",1)){toast("🐱 Кот Борис: «Мяу». На сегодня хватит.");break;}
+      setCd("cat",1);addStats("mood",12);state.catHappy=nowTotal();
+      toast("🐱 Борис мурлычет. +12 настроения. Он верит в твой лонг.","good");sfx.note();break;}
+  }
+  updateHUD();
+}
+function eat(cost,en,mo,label){
+  if(state.money<cost){toast(`⚠ Не хватает денег на «${label}» (${fmt$(cost)}). Подработай в телефоне [P].`,"bad");return;}
+  state.money-=cost;passTime(20);addStats("energy",en);addStats("mood",mo);
+  toast(`😋 ${label} +${en} энергии${mo>=0?", +"+mo:" −"+Math.abs(mo)} настроения`,"good");sfx.eat();
+}
+function sleepUntilMorning(){
+  if(state.positions.length){
+    showChoice("🌙 Спать при открытых позициях?",`У тебя открыто позиций: ${state.positions.length}. Ночью рынок продолжит движение: сработают TP/SL, а при плохом сценарии — ликвидация.`,
+     [{label:"🌙 Всё равно спать",fn:()=>doSleep()},{label:"📈 Сначала закрою позиции",fn:()=>openTerminal()}]);
+    return;
+  }
+  doSleep();
+}
+function doSleep(){
+  const f=$("fader");f.style.opacity="1";
+  setTimeout(()=>{
+    silentMarket=true;
+    for(let i=0;i<240;i++)tickMarket(); // overnight market
+    silentMarket=false;
+    state.day++;state.minutes=7*60;
+    const util=2+state.upgrades.length*0.4+(has("penthouse")?40:0);
+    state.money-=util;
+    let msg=`🌅 <b>День ${state.day}</b>. Коммуналка −${fmt$(util)}.`;
+    if(state.day===state.rentDueDay){
+      const rent=35+state.upgrades.filter(u=>u!=="penthouse").length*12+(has("repair")?120:0)+(has("penthouse")?600:0);
+      state.money-=rent;state.rentDueDay+=7;
+      msg+=` 🏠 Аренда −${fmt$(rent)}.`;
+    }
+    const restore=has("bed1")?80:55;
+    state.energy=clamp(state.energy+restore,0,100);addStats("mood",6);state.focus=clamp(state.focus+35,0,100);
+    toast(msg+" 😴 Выспался: +"+restore+" энергии","gold");
+    flushPendingToasts();
+    if(state.money<-200)gameOver();
+    saveGame(true);updateHUD();pollQuests();
+    setTimeout(()=>{f.style.opacity="0";},350);
+  },650);
+}
+function flushPendingToasts(){
+  if(pendingResults.length){pendingResults.forEach(r=>showTradeResult(r,true));pendingResults=[];}
+}
+function gameOver(){
+  $("endTitle").textContent="💸 ДЕПОЗИТ ПРОИГРАН";
+  $("endStats").innerHTML=`Ты ушёл в минус ${fmt$(state.money)} и не смог платить за квартиру.<br>Дней прожито: <b>${state.day}</b> · Сделок закрыто: <b>${stats.closed}</b> · Лучшая сделка: <b>${fmt$(stats.best)}</b><br><br>Так бывает у всех. Даже профи сливают. Но ты можешь начать заново — умнее, с TP/SL и без торговли на все деньги.`;
+  $("endScreen").classList.remove("hidden");sfx.lose();saveGame(true);
+}
+function victory(){
+  if(state.wonShown)return;state.wonShown=true;
+  $("endTitle").textContent="🏆 ТЫ В ПЕНТХАУСЕ!";
+  $("endStats").innerHTML=`Последние $100 превратились в квартиру мечты!<br>⏱ Дней: <b>${state.day}</b> · Сделок закрыто: <b>${stats.closed}</b> (победы: ${stats.wins})<br>💰 Заработано на сделках: <b style="color:#0ecb81">${fmt$(stats.realized)}</b> · Баланс: <b>${fmt$(state.money)}</b><br>🎓 Уроков пройдено: <b>${state.learned.length}/6</b> · Улучшений: <b>${state.upgrades.length}</b><br><br>🐱 Кот Борис переезжает с тобой. Он всегда верил.`;
+  $("endScreen").classList.remove("hidden");
+  [523,659,784,1046,1318].forEach((f,i)=>beep(f,.25,"square",.07,i*.12));
+  saveGame(true);
+}
+
+/* ================= TRADING ================= */
+let selAsset="BTC", selSide="long", termOpen=false, lastResult=null;
+function maxLeverage(){
+  let m=5;
+  if(state.learned.includes("risk")&&state.money>=500)m=Math.max(m,10);
+  if(state.money>=1000)m=Math.max(m,10);
+  if(state.learned.includes("leverage"))m=20;
+  if(state.money>=5000)m=Math.max(m,20);
+  return m;
+}
+function feeRate(){
+  let d=0;if(has("internet1"))d+=0.20;if(has("internet2"))d+=0.25;
+  return 0.0005*(1-Math.min(d,0.45));
+}
+function posGrossPnl(p,price){
+  const dir=p.side==="long"?1:-1;
+  return p.margin*dir*((price/p.entry)-1)*100/100*p.lev;
+}
+function posCloseFee(p){return p.margin*p.lev*feeRate();}
+function posPnl(p,price){return posGrossPnl(p,price)-posCloseFee(p);}
+function liqPriceCalc(entry,side,lev){
+  const move=0.92/lev; // ~92% of margin lost
+  return side==="long"?entry*(1-move):entry*(1+move);
+}
+function openTradeFromUI(){
+  const margin=parseFloat($("marginInput").value);
+  const lev=clamp(parseInt($("levRange").value||"3"),1,maxLeverage());
+  const tpOn=$("tpOn").checked, slOn=$("slOn").checked;
+  const tpPct=tpOn?parseFloat($("tpInput").value):null;
+  const slPct=slOn?parseFloat($("slInput").value):null;
+  openTrade(selAsset,selSide,margin,lev,tpPct,slPct);
+}
+function openTrade(sym,side,margin,lev,tpPct,slPct){
+  if(!started)return null;
+  if(sym!=="BTC"&&sym!=="ETH"&&sym!=="SOL"){
+    if(state.money<ASSETS[sym].unlock){toast(`🔒 ${sym} откроется при балансе ${fmt$(ASSETS[sym].unlock)}`,"bad");return null;}
+  }
+  margin=Math.floor(margin);
+  if(!margin||margin<5){toast("⚠ Минимальная маржа — $5","bad");return null;}
+  if(margin>state.money){toast(`⚠ Не хватает денег: нужно ${fmt$(margin)}, доступно ${fmt$(state.money)}`,"bad");return null;}
+  if(tpPct!==null&&(!tpPct||tpPct<=0)){toast("⚠ Некорректный TP","bad");return null;}
+  if(slPct!==null&&(!slPct||slPct<=0)){toast("⚠ Некорректный SL","bad");return null;}
+  const a=market[sym],entry=a.price;
+  const openFee=margin*lev*feeRate();
+  if(margin+openFee>state.money){toast("⚠ Маржи не хватает даже с учётом комиссии открытия","bad");return null;}
+  state.money-=margin+openFee;
+  const dir=side==="long"?1:-1;
+  const pos={
+    id:Date.now()+"_"+Math.floor(Math.random()*1e6),sym,side,entry,margin,lev,
+    tpPct,tpPctVal:tpPct,tpPrice:tpPct?entry*(1+dir*tpPct/100):null,
+    slPct,slPrice:slPct?entry*(1-dir*slPct/100):null,
+    liqPrice:liqPriceCalc(entry,side,lev),openFee,openedDay:state.day,openedClock:clockStr(),
+  };
+  state.positions.push(pos);
+  stats.trades++;flags.openedTerm=true;
+  if(tpPct&&slPct)flags.tpSlUsed=true;
+  addStats("focus",-3-(has("chair1")?0:1));
+  sfx.open();
+  toast(`📈 <b>${side==="long"?"ЛОНГ":"ШОРТ"} ${sym}</b> · маржа ${fmt$(margin)} ×${lev}${tpPct?", TP +"+tpPct+"%":""}${slPct?", SL −"+slPct+"%":""}. Результат — в терминале в реальном времени.`,"good");
+  if(margin>state.money*0.5&&state.money>0)toast("⚠ <b>Осторожно:</b> ты рискуешь больше половины депозита одной сделкой. Профи так не делают.","bad");
+  updateHUD();renderPositions();renderCalc();saveGame(true);pollQuests();
+  return pos;
+}
+function closePosition(id,reason,forcedPrice){
+  const i=state.positions.findIndex(p=>p.id===id);
+  if(i<0)return;
+  const p=state.positions[i];state.positions.splice(i,1);
+  const price=forcedPrice||market[p.sym].price;
+  let gross=posGrossPnl(p,price);
+  let net=gross-posCloseFee(p);
+  let note="";
+  if(reason==="liquidation"){net=-p.margin;stats.liq++;note="Ликвидация! Плечо слишком жадное для такой волатильности. Уменьшай плечо и ставь SL ближе.";state.skills.risk+=1;}
+  else if(reason==="tp"){note="Тейк-профит! Прибыль зафиксирована по плану. Именно так делают профи.";state.skills.discipline+=1;state.skills.analysis+=1;}
+  else if(reason==="sl"){note="Сработал стоп-лосс. Это не провал — это плата за контроль риска. Убыток ограничен, депозит жив.";state.skills.discipline+=1;}
+  else{note=net>=0?"Ручное закрытие в плюс. Запиши, что сработало, и повтори это снова.":"Ручное закрытие в минус. Разбери причину в спокойствии, а не в тильте.";}
+  const credit=Math.max(0,p.margin+net);
+  state.money+=credit;
+  stats.closed++;stats.realized+=net;
+  if(net>0){stats.wins++;stats.streak=stats.streak>0?stats.streak+1:1;state.skills.analysis+=1;}
+  else{stats.losses++;stats.streak=stats.streak<0?stats.streak-1:-1;stats.worstStreak=Math.min(stats.worstStreak,stats.streak);}
+  if(net>stats.best)stats.best=net;
+  flags.lastCloseT=nowTotal();
+  const res={sym:p.sym,side:p.side,net,reason,note,margin:p.margin,lev:p.lev};
+  lastResult=res;
+  if(silentMarket){pendingResults.push(res);}
+  else showTradeResult(res);
+  if(reason==="liquidation")sfx.lose();else if(net>0)sfx.win();else sfx.lose();
+  if(net<=-p.margin*0.9&&reason!=="liquidation")flags.lossStreak++;
+  updateHUD();renderPositions();renderCalc();saveGame(true);pollQuests();
+  if(state.money<-200)setTimeout(gameOver,600);
+  return res;
+}
+function updatePositions(){
+  const toClose=[];
+  for(const p of[...state.positions]){
+    const price=market[p.sym].price;
+    if(p.side==="long"){
+      if(price<=p.liqPrice)toClose.push([p.id,"liquidation"]);
+      else if(p.tpPrice&&price>=p.tpPrice)toClose.push([p.id,"tp"]);
+      else if(p.slPrice&&price<=p.slPrice)toClose.push([p.id,"sl"]);
+    }else{
+      if(price>=p.liqPrice)toClose.push([p.id,"liquidation"]);
+      else if(p.tpPrice&&price<=p.tpPrice)toClose.push([p.id,"tp"]);
+      else if(p.slPrice&&price>=p.slPrice)toClose.push([p.id,"sl"]);
+    }
+  }
+  toClose.forEach(([id,r])=>closePosition(id,r));
+}
+function showTradeResult(res,quiet){
+  state.history.unshift(res);if(state.history.length>40)state.history.pop();
+  renderHistory();
+  const titles={tp:"🎯 ТЕЙК-ПРОФИТ!",sl:"🛑 СТОП-ЛОСС",liquidation:"💥 ЛИКВИДАЦИЯ",manual:"🔁 СДЕЛКА ЗАКРЫТА ВРУЧНУЮ"};
+  const rp=$("resultPop");
+  $("rpTitle").textContent=titles[res.reason]||titles.manual;
+  const m=$("rpMoney");m.textContent=(res.net>=0?"+":"−")+"$"+Math.abs(Math.round(res.net)).toLocaleString("ru-RU");
+  m.style.color=res.net>=0?"#0ecb81":"#f6465d";
+  $("rpText").innerHTML=`${res.sym} ${res.side==="long"?"ЛОНГ ▲":"ШОРТ ▼"} · маржа ${fmt$(res.margin)} ×${res.lev}<br>${res.note}`;
+  if(termOpen&&!quiet){rp.classList.remove("hidden");}
+  else toast(`<b>${titles[res.reason]||"Сделка закрыта"}</b> ${res.sym}: <b style="color:${res.net>=0?"#0ecb81":"#f6465d"}">${res.net>=0?"+":"−"}$${Math.abs(Math.round(res.net))}</b>`,res.net>=0?"good":"bad");
+  if(res.net<0&&(stats.streak<=-2)&&!quiet)toast("🧠 <b>Серия убытков.</b> Сделай паузу: душ, еда или урок в [P] → Обучение. Месть рынку — худшая стратегия.","bad");
+  clearTimeout(showTradeResult._t);
+  showTradeResult._t=setTimeout(()=>rp.classList.add("hidden"),6500);
+}
+$("rpOk").addEventListener("click",()=>{$("resultPop").classList.add("hidden");sfx.click();});
+
+/* ================= TERMINAL UI ================= */
+function openTerminal(){
+  flags.openedTerm=true;
+  $("terminal").classList.remove("hidden");termOpen=true;uiOpen=true;
+  renderAssetTabs();renderTerminalLive();drawChart();renderPositions();renderCalc();renderHistory();
+  pollQuests();sfx.click();
+}
+function closeTerminal(){
+  $("terminal").classList.add("hidden");termOpen=false;$("resultPop").classList.add("hidden");
+  uiOpen=anyOverlayOpen();sfx.click();
+}
+$("btnCloseTerm").addEventListener("click",closeTerminal);
+$("btnTradeTop").addEventListener("click",()=>{if(started)openTerminal();});
+function renderAssetTabs(){
+  const box=$("assetTabs");box.innerHTML="";
+  for(const sym in ASSETS){
+    const locked=state.money<ASSETS[sym].unlock&&!(sym==="BTC"||sym==="ETH"||sym==="SOL");
+    const b=document.createElement("button");
+    b.className="atab"+(sym===selAsset?" sel":"");
+    b.textContent=ASSETS[sym].name+(locked?" 🔒":"");
+    b.disabled=locked;
+    b.title=locked?("Откроется при балансе "+fmt$(ASSETS[sym].unlock)):"";
+    b.addEventListener("click",()=>{selAsset=sym;sfx.click();renderAssetTabs();renderTerminalLive();drawChart();renderCalc();});
+    box.appendChild(b);
+  }
+}
+function trendInfo(a){
+  const s20=sma(a,20),s50=sma(a,50);
+  const cs=a.candles,last=cs[cs.length-1];
+  const slope=(last.c-cs[Math.max(0,cs.length-21)].c)/cs[Math.max(0,cs.length-21)].c*100;
+  let score=(s20/s50-1)*100*3+slope*0.6;
+  // reliability wobble: same for a window of ticks so it doesn't flicker wildly
+  let rel=0.65+(has("monitor2")?0.15:0)+(has("pc1")?0.15:0)+Math.min(0.1,state.skills.analysis*0.005)+(state.learned.includes("trend")?0.08:0);
+  if(state.mood<25)rel-=0.15;if(state.focus<25)rel-=0.15;
+  rel=clamp(rel,0.45,0.97);
+  const bucket=Math.floor(mktTickCount/24)+symHash(a.sym);
+  const noisy=((bucket*2654435761)>>>0)%100/100>rel;
+  let dir=score>0.15?"ВВЕРХ ▲":score<-0.15?"ВНИЗ ▼":"БОКОВИК ↔";
+  if(noisy&&Math.abs(score)>0.15)dir=score>0?"ВНИЗ ▼ (шум)":"ВВЕРХ ▲ (шум)";
+  return {s20,s50,score,dir,rel,noisy};
+}
+function symHash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h%10);}
+function renderTerminalLive(){
+  if(!termOpen)return;
+  const a=market[selAsset];if(!a)return;
+  $("termBal").textContent="Баланс: "+fmt$(state.money);
+  $("termEquity").textContent="Активы: "+fmt$(equity());
+  $("termAssetName").textContent=ASSETS[selAsset].name;
+  $("termPrice").textContent=fmtPrice(selAsset,a.price);
+  const ref=a.candles[0]?a.candles[0].c:a.price;
+  const chg=(a.price/ref-1)*100;
+  const chEl=$("termChange");
+  chEl.textContent=(chg>=0?"▲ +":"▼ ")+chg.toFixed(2)+"%";
+  chEl.className=chg>=0?"up":"dn";
+  const ti=trendInfo(a);
+  $("trendHint").innerHTML=`<b>Подсказка тренда: <span class="${ti.dir.includes("ВВЕРХ")?"up":ti.dir.includes("ВНИЗ")?"dn":""}" style="${ti.dir.includes("БОКОВИК")?"color:#f0b90b":""}">${ti.dir}</span></b> · SMA20 ${fmtPrice(selAsset,ti.s20)} · SMA50 ${fmtPrice(selAsset,ti.s50)}<br><span style="color:#8b95a5">Точность подсказки ~${Math.round(ti.rel*100)}% (твой фокус: ${Math.round(state.focus)}%). Это не сигнал к сделке — проверяй сам!</span>`;
+  drawChart();renderPositions();renderCalcSoft();
+}
+function renderCalcSoft(){
+  // update only calc numbers, not inputs
+  renderCalc(false);
+}
+function calcValues(){
+  const a=market[selAsset];
+  const lev=parseInt($("levRange").value||"3");
+  const margin=parseFloat($("marginInput").value)||0;
+  const tpOn=$("tpOn").checked?parseFloat($("tpInput").value)||0:0;
+  const slOn=$("slOn").checked?parseFloat($("slInput").value)||0:0;
+  const dir=selSide==="long"?1:-1;
+  const entry=a?a.price:0;
+  const tpPrice=tpOn?entry*(1+dir*tpOn/100):null;
+  const slPrice=slOn?entry*(1-dir*slOn/100):null;
+  const liq=liqPriceCalc(entry,selSide,lev);
+  const feeOpen=margin*lev*feeRate(), feeClose=feeOpen;
+  const profitTP=tpOn?margin*tpOn/100*lev-feeOpen-feeClose:null;
+  const lossSL=slOn?-(margin*slOn/100*lev+feeOpen+feeClose):null;
+  const riskPct=state.money>0?margin/state.money*100:100;
+  return {lev,margin,tpOn,slOn,tpPrice,slPrice,liq,feeOpen,profitTP,lossSL,riskPct,entry};
+}
+function renderCalc(refreshLev=true){
+  if(!termOpen&&refreshLev)return;
+  const a=market[selAsset];if(!a)return;
+  $("levVal").textContent="x"+$("levRange").value;
+  const ml=maxLeverage();
+  $("levRange").max=ml;
+  if(+$("levRange").value>ml)$("levRange").value=ml;
+  $("levLock").textContent=ml<20?"(макс x"+ml+" — уроки/депозит поднимут)":"";
+  const c=calcValues();
+  const line1=`Позиция: ${fmt$(c.margin*c.lev)} · Комиссии ≈ ${fmt$(c.feeOpen*2)}`;
+  const line2=`Ликвидация ≈ ${fmtPrice(selAsset,c.liq)}`;
+  const line3=c.tpOn?`TP ${fmtPrice(selAsset,c.tpPrice)} → ${c.profitTP>=0?"+":""}${fmt$(c.profitTP)}`:"TP выключен";
+  const line4=c.slOn?`SL ${fmtPrice(selAsset,c.slPrice)} → ${fmt$(c.lossSL)}`:"SL выключен ⚠";
+  const line5=`Риск: ${c.margin} (${Math.round(c.riskPct)}% депозита)${c.riskPct>30?" ⚠ МНОГО! Профи рискуют 1–5%":c.riskPct>10?" ⚠ заметно":" ✓"}`;
+  $("calcBox").textContent=[line5,line1,line3,line4,line2].join("\n");
+  const btn=$("openTradeBtn");
+  btn.textContent=(selSide==="long"?"ОТКРЫТЬ ЛОНГ ▲":"ОТКРЫТЬ ШОРТ ▼");
+  btn.className="pxbtn "+(selSide==="long"?"green":"red");
+}
+function renderPositions(){
+  if(!termOpen)return;
+  const box=$("posList");
+  if(!state.positions.length){
+    box.innerHTML=`<div style="color:#8b95a5;font-size:13px">Позиций нет. Открой первую сделку справа!</div>`;return;
+  }
+  let h="";
+  for(const p of state.positions){
+    const price=market[p.sym].price;
+    const pnl=posPnl(p,price);
+    const pctOfMargin=p.margin? pnl/p.margin*100:0;
+    const col=pnl>=0?"#0ecb81":"#f6465d";
+    // distance to TP/SL for bar
+    let barPct=50,barCol="#f0b90b";
+    if(p.slPrice&&p.tpPrice){
+      const lo=Math.min(p.entry,p.slPrice),hi=Math.max(p.entry,p.tpPrice);
+      barPct=clamp((price-lo)/(hi-lo)*100,0,100);barCol=pnl>=0?"#0ecb81":"#f6465d";
+    }
+    h+=`<div class="posrow">
+      <div><b>${p.sym}</b><br><span style="color:${p.side==="long"?"#0ecb81":"#f6465d"}">${p.side==="long"?"▲ЛОНГ":"▼ШОРТ"} ×${p.lev}</span></div>
+      <div>Вход<br><b>${fmtPrice(p.sym,p.entry)}</b><br><span style="color:#8b95a5">${fmt$(p.margin)}</span></div>
+      <div><span style="color:#8b95a5">TP ${p.tpPrice?fmtPrice(p.sym,p.tpPrice):"—"} · SL ${p.slPrice?fmtPrice(p.sym,p.slPrice):"—"}</span><div class="pbar"><i style="width:${barPct}%;background:${barCol}"></i></div><span style="color:#8b95a5;font-size:11px">цена ${fmtPrice(p.sym,price)}</span></div>
+      <div style="text-align:right"><b style="color:${col};font-size:16px">${pnl>=0?"+":"−"}${fmt$(Math.abs(pnl)).replace("$","$")}</b><br><span style="color:${col}">${pctOfMargin>=0?"+":""}${pctOfMargin.toFixed(1)}% маржи</span></div>
+      <button class="pxbtn small red" data-close="${p.id}">Закрыть</button>
+    </div>`;
+  }
+  box.innerHTML=h;
+}
+$("posList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-close]");
+  if(b){closePosition(b.dataset.close,"manual");}
+});
+function renderHistory(){
+  const el=$("tradeLog");if(!el)return;
+  if(!state.history.length){el.innerHTML="— пока пусто —";return;}
+  el.innerHTML=state.history.slice(0,14).map(r=>{
+    const t={tp:"🎯 TP",sl:"🛑 SL",liquidation:"💥 Ликвид.",manual:"🔁 Вручную"}[r.reason]||r.reason;
+    return `<div>${t} · ${r.sym} ${r.side==="long"?"лонг":"шорт"} ×${r.lev} · маржа ${fmt$(r.margin)} → <b style="color:${r.net>=0?"#0ecb81":"#f6465d"}">${r.net>=0?"+":"−"}$${Math.abs(Math.round(r.net))}</b></div>`;
+  }).join("");
+}
+function drawChart(){
+  const cv=$("chart");if(!cv||!termOpen)return;
+  const ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height;
+  ctx.fillStyle="#0a0c10";ctx.fillRect(0,0,W,H);
+  const a=market[selAsset];if(!a)return;
+  const cs=a.candles.slice(-64);
+  let lo=Infinity,hi=-Infinity;
+  for(const c of cs){lo=Math.min(lo,c.l);hi=Math.max(hi,c.h);}
+  lo=Math.min(lo,a.cur.l);hi=Math.max(hi,a.cur.h);
+  // include hypothetical TP/SL in scale (capped, so candles stay readable).
+  // Liquidation is NOT included: at low leverage it sits ~30% away and would flatten the candles.
+  const calc=calcValues();
+  const cRange0=Math.max(hi-lo,hi*0.001);
+  [calc.tpPrice,calc.slPrice].forEach(v=>{
+    if(!v)return;
+    if(v>hi)hi=Math.min(v,hi+cRange0*0.9);
+    if(v<lo)lo=Math.max(v,lo-cRange0*0.9);
+  });
+  if(hi<=lo){hi=lo*1.01;}
+  const pad=(hi-lo)*0.08;hi+=pad;lo-=pad;
+  const X=i=>30+i*(W-46)/cs.length;
+  const Y=v=>H-22-((v-lo)/(hi-lo))*(H-42);
+  // grid
+  ctx.strokeStyle="#1c2330";ctx.lineWidth=1;ctx.fillStyle="#5b6a7d";ctx.font="10px monospace";
+  for(let g=0;g<=4;g++){
+    const v=lo+(hi-lo)*g/4,y=Y(v);
+    ctx.beginPath();ctx.moveTo(30,y);ctx.lineTo(W-14,y);ctx.stroke();
+    ctx.fillText(fmtPrice(selAsset,v),W-96,y-2);
+  }
+  // candles
+  const cw=Math.max(2,(W-46)/cs.length*0.62);
+  cs.forEach((c,i)=>{
+    const x=X(i),up=c.c>=c.o;
+    ctx.strokeStyle=up?"#0ecb81":"#f6465d";ctx.fillStyle=up?"#0ecb81":"#f6465d";
+    ctx.beginPath();ctx.moveTo(x,Y(c.h));ctx.lineTo(x,Y(c.l));ctx.stroke();
+    const y1=Y(Math.max(c.o,c.c)),y2=Y(Math.min(c.o,c.c));
+    ctx.fillRect(x-cw/2,y1,cw,Math.max(1,y2-y1));
+  });
+  // current candle
+  {const x=X(cs.length-0.4),up=a.cur.c>=a.cur.o;
+   ctx.strokeStyle=up?"#0ecb81":"#f6465d";ctx.fillStyle=up?"#0ecb81":"#f6465d";
+   ctx.beginPath();ctx.moveTo(x,Y(a.cur.h));ctx.lineTo(x,Y(a.cur.l));ctx.stroke();
+   ctx.fillRect(x-cw/2,Y(Math.max(a.cur.o,a.cur.c)),cw,Math.max(1,Math.abs(Y(a.cur.o)-Y(a.cur.c))));}
+  // SMA lines
+  if($("smaToggle").checked){
+    const line=(n,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();let started=false;
+      for(let i=0;i<cs.length;i++){const idx=cs.length-cs.length+i;const from=a.candles.length-cs.length+i;
+        // compute sma over global candles by taking sub-slice
+      }
+      // simpler: compute over displayed slice
+      ctx.beginPath();
+      for(let i=0;i<cs.length;i++){
+        if(i<n-1)continue;
+        let s=0;for(let j=i-n+1;j<=i;j++)s+=cs[j].c;s/=n;
+        const x=X(i),y=Y(s);if(i===n-1)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.stroke();};
+    line(20,"#f0b90b");line(50,"#3da9fc");
+  }
+  // last price dashed
+  ctx.strokeStyle="#e8ecf1";ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(30,Y(a.price));ctx.lineTo(W-14,Y(a.price));ctx.stroke();ctx.setLineDash([]);
+  // hypothetical levels
+  const lvl=(v,col,label)=>{if(!v||v<lo||v>hi)return;ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(30,Y(v));ctx.lineTo(W-14,Y(v));ctx.stroke();
+    ctx.fillStyle=col;ctx.fillText(label,34,Y(v)-4);};
+  lvl(calc.tpPrice,"#0ecb81","TP");
+  lvl(calc.slPrice,"#f6465d","SL");
+  lvl(calc.liq,"#a06cd5","LIQ");
+  // last price tag
+  ctx.fillStyle=a.price>=a.cur.o?"#0ecb81":"#f6465d";
+  ctx.fillRect(W-108,Y(a.price)-9,94,18);
+  ctx.fillStyle="#04150c";ctx.font="bold 11px monospace";
+  ctx.fillText(fmtPrice(selAsset,a.price),W-104,Y(a.price)+4);
+}
+["levRange","marginInput","tpInput","slInput","tpOn","slOn"].forEach(id=>{
+  $(id).addEventListener("input",()=>{renderCalc();drawChart();});
+  $(id).addEventListener("change",()=>renderCalc());
+});
+$("btnLong").addEventListener("click",()=>{selSide="long";$("btnLong").className="pxbtn selL";$("btnShort").className="pxbtn";sfx.click();renderCalc();drawChart();});
+$("btnShort").addEventListener("click",()=>{selSide="short";$("btnShort").className="pxbtn selS";$("btnLong").className="pxbtn";sfx.click();renderCalc();drawChart();});
+$("openTradeBtn").addEventListener("click",()=>{openTradeFromUI();renderTerminalLive();});
+document.querySelectorAll(".chip").forEach(ch=>{
+  ch.addEventListener("click",()=>{
+    const m=ch.dataset.m;let v=0;
+    if(m==="pct10")v=Math.floor(state.money*0.10);
+    else if(m==="pct25")v=Math.floor(state.money*0.25);
+    else if(m==="max"){const levNow=parseInt($("levRange").value||"3");v=Math.floor(state.money/(1+levNow*feeRate()));} // leave room for the opening fee at current leverage
+    else v=parseInt(m);
+    $("marginInput").value=Math.max(0,v);sfx.click();renderCalc();
+  });
+});
+$("smaToggle").addEventListener("change",drawChart);
+
+/* ================= SHOP / LESSONS / JOBS ================= */
+let shopTab="apartment", currentQuiz=null;
+function openShop(tab){
+  shopTab=tab||shopTab;
+  $("shop").classList.remove("hidden");uiOpen=true;
+  document.querySelectorAll(".stabb").forEach(b=>b.classList.toggle("sel",b.dataset.tab===shopTab));
+  renderShop();updateHUD();sfx.click();
+}
+function closeShop(){$("shop").classList.add("hidden");uiOpen=anyOverlayOpen();sfx.click();}
+$("btnCloseShop").addEventListener("click",closeShop);
+$("btnShopTop").addEventListener("click",()=>{if(started)openShop("apartment");});
+document.querySelectorAll(".stabb").forEach(b=>b.addEventListener("click",()=>{shopTab=b.dataset.tab;document.querySelectorAll(".stabb").forEach(x=>x.classList.toggle("sel",x===b));renderShop();sfx.click();}));
+function renderShop(){
+  const grid=$("shopGrid");let h="";
+  if(shopTab==="apartment"||shopTab==="setup"){
+    const list=UPGRADES.filter(u=>u.cat===shopTab);
+    for(const u of list){
+      const owned=has(u.id);
+      const reqMet=!u.req||has(u.req);
+      const afford=state.money>=u.price;
+      h+=`<div class="card"><div class="nm">${u.name}</div><div class="ds">${u.desc}${u.req&&!reqMet?`<br><span style="color:#f6465d">Сначала купи: ${UPGRADES.find(x=>x.id===u.req).name}</span>`:""}</div>
+      ${owned?`<div class="ownedtag">✓ КУПЛЕНО — уже в квартире</div>`
+        :`<div class="pr">${fmt$(u.price)}</div><button class="pxbtn small gold" data-buy="${u.id}" ${(!afford||!reqMet)?"disabled":""}>Купить</button>${!afford?'<div style="font-size:11px;color:#f6465d">Не хватает денег — торгуй или подработай</div>':""}`}</div>`;
+    }
+  }else if(shopTab==="learn"){
+    for(const L of LESSONS){
+      const done=state.learned.includes(L.id);
+      h+=`<div class="card"><div class="nm">${L.name}</div><div class="ds">${L.desc}</div>
+      ${done?`<div class="ownedtag">✓ ПРОЙДЕНО</div><button class="pxbtn small" data-retry="${L.id}">Перечитать тест</button>`
+        :`<div class="pr">${L.price===0?"БЕСПЛАТНО":fmt$(L.price)}</div><button class="pxbtn small gold" data-lesson="${L.id}">Учиться и пройти тест</button>`}</div>`;
+    }
+    h+=`<div class="card"><div class="nm">📊 Твой прогресс</div><div class="ds">Уровень: <b>${traderLevel()}</b><br>Анализ: ${state.skills.analysis} · Дисциплина: ${state.skills.discipline} · Риск: ${state.skills.risk}<br>Сделок закрыто: ${stats.closed} · Победы: ${stats.wins} · Ликвидации: ${stats.liq}<br>Точность подсказки тренда растёт с мониторами, ПК и уроками.</div></div>`;
+  }else if(shopTab==="jobs"){
+    for(const j of JOBS){
+      let locked="",lockWhy="";
+      if(j.reqUpgrade&&!has(j.reqUpgrade)){locked="disabled";lockWhy="Нужна покупка в сетапе: "+UPGRADES.find(u=>u.id===j.reqUpgrade).name;}
+      if(j.reqLesson&&!state.learned.includes(j.reqLesson)){locked="disabled";lockWhy="Сначала пройди урок базы.";}
+      if(j.reqSkill&&state.skills.analysis<j.reqSkill){locked="disabled";lockWhy=`Нужен навык анализа ${j.reqSkill} (закрывай сделки в плюс).`;}
+      if(j.reqTrades&&stats.closed<j.reqTrades){locked="disabled";lockWhy=`Нужно закрытых сделок: ${j.reqTrades} (у тебя ${stats.closed}).`;}
+      const cdLeft=Math.max(0,(state.jobsCd[j.id]||0)-nowTotal());
+      const cdTxt=cdLeft>0?` ⏳ ещё ${Math.ceil(cdLeft/60)} ч`:"";
+      h+=`<div class="card"><div class="nm">${j.name}</div><div class="ds">${j.desc}${lockWhy?`<br><span style="color:#f6465d">🔒 ${lockWhy}</span>`:""}</div>
+      <div class="pr" style="color:#0ecb81">+${fmt$(j.pay).slice(1)?"+$"+j.pay:""}</div>
+      <button class="pxbtn small green" data-job="${j.id}" ${locked||cdLeft>0?"disabled":""}>Работать (−${j.energy} энергии)${cdTxt}</button></div>`;
+    }
+  }
+  grid.innerHTML=h;
+  $("shopMoney").textContent="Баланс: "+fmt$(state.money);
+}
+$("shopGrid").addEventListener("click",e=>{
+  const buy=e.target.closest("[data-buy]");
+  if(buy){buyUpgrade(buy.dataset.buy);return;}
+  const les=e.target.closest("[data-lesson]");
+  if(les){startLesson(les.dataset.lesson,false);return;}
+  const ret=e.target.closest("[data-retry]");
+  if(ret){startLesson(ret.dataset.retry,true);return;}
+  const job=e.target.closest("[data-job]");
+  if(job){doJob(job.dataset.job);return;}
+});
+function buyUpgrade(id){
+  const u=UPGRADES.find(x=>x.id===id);if(!u||has(id))return;
+  if(u.req&&!has(u.req)){toast("⚠ Сначала купи предыдущий уровень","bad");return;}
+  if(state.money<u.price){toast("⚠ Не хватает денег","bad");return;}
+  state.money-=u.price;state.upgrades.push(id);
+  if(id==="lamp"||id==="rug")addStats("mood",5);
+  if(id==="repair"){addStats("mood",15);toast("🔨 Ремонт завершён! Квартира как новая.","gold");}
+  if(id==="penthouse"){sfx.buy();renderShop();updateHUD();pollQuests();victory();return;}
+  sfx.buy();toast(`✅ <b>${u.name}</b> куплено за ${fmt$(u.price)}. Посмотри, как изменилась квартира!`,"good");
+  if(id==="coffee1")toast("☕ Кофемашина стоит на кухне у стойки — нажми E рядом с ней.");
+  renderShop();updateHUD();pollQuests();saveGame(true);
+}
+function startLesson(id,freeRetry){
+  const L=LESSONS.find(x=>x.id===id);if(!L)return;
+  if(!freeRetry&&!state.learned.includes(id)){
+    if(state.money<L.price){toast("⚠ Не хватает денег на урок","bad");return;}
+    state.money-=L.price;
+  }
+  currentQuiz={lesson:L,idx:0,score:0,freeRetry};
+  askQuizQ();
+}
+function askQuizQ(){
+  const qz=currentQuiz;if(!qz)return;
+  if(qz.idx>=qz.lesson.qs.length){finishQuiz();return;}
+  const q=qz.lesson.qs[qz.idx];
+  let h=`<h3 style="margin:2px 0 6px">${qz.lesson.name}</h3>
+  <p style="color:#f0b90b;font-weight:bold">Вопрос ${qz.idx+1}/${qz.lesson.qs.length} · Верно: ${qz.score}</p>
+  <p style="line-height:1.5">${q.q}</p>`;
+  q.o.forEach((o,i)=>{h+=`<button class="pxbtn optbtn quizbtn" data-quiz="${i}">${["А","Б","В"][i]}. ${o}</button>`;});
+  openModal(h);
+}
+function answerQuiz(i){
+  const qz=currentQuiz;if(!qz)return;
+  const q=qz.lesson.qs[qz.idx];
+  const ok=i===q.a;
+  if(ok){qz.score++;}
+  openModal(`<h3 style="margin:2px 0 6px">${ok?"✅ Верно!":"❌ Не совсем"}</h3><p style="line-height:1.5;color:#c9d3e0">${q.e}</p>
+   <button class="pxbtn gold quizbtn" id="quizNextBtn" style="text-align:center">${qz.idx+1>=qz.lesson.qs.length?"К результату ▶":"Следующий вопрос ▶"}</button>`);
+  if(ok)sfx.win();else sfx.lose();
+  $("quizNextBtn").addEventListener("click",()=>{qz.idx++;askQuizQ();});
+}
+function finishQuiz(){
+  const qz=currentQuiz;const L=qz.lesson;currentQuiz=null;
+  const pass=qz.score>=Math.ceil(L.qs.length*0.66);
+  if(pass){
+    const isNew=!state.learned.includes(L.id);
+    if(isNew)state.learned.push(L.id);
+    state.skills.analysis+=2;state.skills.risk+=2;state.skills.discipline+=1;
+    sfx.win();
+    openModal(`<h3 style="margin:2px 0 6px">🎓 Урок пройден: ${L.name}</h3>
+    <p style="line-height:1.55;color:#c9d3e0">Тест: <b>${qz.score}/${L.qs.length}</b>. Навыки выросли: анализ +2, риск +2, дисциплина +1.<br>
+    ${L.id==="risk"?"Теперь доступно плечо до x10 (при депозите от $500).":L.id==="leverage"?"Теперь доступно плечо до x20. Не сожги всё в первый вечер!":"Подсказки и торговля станут увереннее."}</p>
+    <button class="pxbtn green quizbtn" id="quizDoneBtn" style="text-align:center">Отлично, к рынку!</button>`);
+    $("quizDoneBtn").addEventListener("click",()=>{closeModal();renderShop();updateHUD();pollQuests();saveGame(true);});
+  }else{
+    openModal(`<h3 style="margin:2px 0 6px">📚 Надо повторить</h3>
+    <p style="line-height:1.55;color:#c9d3e0">Тест: <b>${qz.score}/${L.qs.length}</b> — нужно минимум ${Math.ceil(L.qs.length*0.66)} верных. Деньги за урок не сгорели зря: перечитай объяснения и попробуй ещё раз бесплатно.</p>
+    <button class="pxbtn gold quizbtn" id="quizRetryBtn" style="text-align:center">Пройти ещё раз</button>`);
+    $("quizRetryBtn").addEventListener("click",()=>startLesson(L.id,true));
+    sfx.lose();
+  }
+  renderShop();updateHUD();
+}
+function doJob(id){
+  const j=JOBS.find(x=>x.id===id);if(!j)return false;
+  if((state.jobsCd[id]||0)>nowTotal()){toast("⏳ Эта подработка ещё недоступна (кулдаун)","bad");return false;}
+  if(state.energy<j.energy){toast("⚠ Мало энергии. Поспи или поешь (холодильник дома).","bad");return false;}
+  state.energy=clamp(state.energy-j.energy,0,100);
+  state.money+=j.pay;state.totalEarned+=j.pay;
+  state.jobsCd[id]=nowTotal()+j.cdH*60;
+  addStats("mood",-3);
+  sfx.buy();
+  toast(`💼 Подработка выполнена: <b>+$${j.pay}</b>. −${j.energy} энергии.`,"good");
+  renderShop();updateHUD();saveGame(true);
+  return true;
+}
+
+/* ================= PARTICLES / CAT ================= */
+let particles=[];
+function spawnParticles(x,y,color){for(let i=0;i<8;i++)particles.push({x:x+rand(-6,6),y:y+rand(-4,4),vy:rand(-22,-8),vx:rand(-8,8),life:rand(.4,.9),color});}
+let catTarget={x:750,y:300},catTimer=0;
+function updateCat(dt){
+  catTimer-=dt;
+  if(catTimer<=0){catTimer=rand(2,5);catTarget={x:rand(600,1020),y:rand(180,520)};}
+  const dx=catTarget.x-state.catX,dy=catTarget.y-state.catY,d=Math.hypot(dx,dy);
+  if(d>6){state.catX+=dx/d*26*dt;state.catY+=dy/d*26*dt;}
+}
+
+/* ================= DRAWING ================= */
+const cv=$("game"),ctx=cv.getContext("2d");
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function drawWorld(){
+  const camX=clamp(player.x-480,0,WORLD.w-960),camY=clamp(player.y-300,0,WORLD.h-540);
+  ctx.save();ctx.translate(-Math.round(camX),-Math.round(camY));
+  const repaired=has("repair"),pent=has("penthouse");
+  // floors
+  R(0,0,1600,900,repaired?"#8a6f52":"#6d5b44");
+  // wood planks living/hall
+  ctx.fillStyle=repaired?"rgba(0,0,0,0.08)":"rgba(0,0,0,0.14)";
+  for(let x=0;x<1600;x+=64)ctx.fillRect(x,0,2,900);
+  // bath tiles
+  for(let x=18;x<520;x+=42)for(let y=18;y<400;y+=42){R(x,y,38,38,(x+y)%84===0?"#bcd6e8":"#a8c6dc");if(!repaired&&(x*7+y*13)%301===0)R(x+6,y+8,18,4,"#7d97ab");}
+  // kitchen tiles
+  for(let x=1094;x<1582;x+=42)for(let y=18;y<560;y+=42){R(x,y,38,38,(x+y)%84===0?(repaired?"#e8d9b8":"#cbbfa3"):(repaired?"#dcc9a0":"#b8a888"));}
+  // balcony planks
+  for(let y=594;y<882;y+=36)R(534,y,1048,30,(y/36)%2===0?"#9a7b58":"#8a6c4e");
+  // hall runner
+  if(has("rug")){R(180,500,220,200,"#7a2e35");R(196,516,188,168,"#93333d");R(300,540,2,120,"#e8c07a");}
+  // room labels
+  ctx.font="bold 15px monospace";ctx.fillStyle="rgba(255,255,255,0.75)";
+  ctx.fillText("ВАННАЯ",30,392);ctx.fillText("КУХНЯ",1110,552);ctx.fillText("ГОСТИНАЯ",560,572);
+  ctx.fillText("ПРИХОЖАЯ",30,872);ctx.fillText("БАЛКОН",560,874);
+  // window north living
+  drawWindow(660,-2,280,54);
+  drawWindow(1130,-2,200,54); // kitchen window top
+  // walls
+  for(let i=0;i<WALLS.length;i++){
+    const w=WALLS[i];
+    R(w[0],w[1],w[2],w[3],pent?"#d9c9a3":repaired?"#cfc4ae":"#8f8a80");
+    R(w[0],w[1],w[2],4,pent?"#f4e8c8":repaired?"#e6ddc8":"#a8a296");
+    if(!repaired&&!pent){
+      ctx.strokeStyle="rgba(40,38,34,0.55)";ctx.lineWidth=2;
+      const seed=(i*97)%Math.max(1,(w[2]+w[3]-30));
+      if(w[2]>40){ctx.beginPath();ctx.moveTo(w[0]+20+seed%Math.max(21,w[2]-40),w[1]+3);ctx.lineTo(w[0]+26+seed%Math.max(21,w[2]-40),w[1]+Math.min(11,w[3]-2));ctx.stroke();}
+    }
+  }
+  // entrance door mat
+  R(240,836,110,46,"#4a4d55");ctx.fillStyle="#fff";ctx.font="bold 11px monospace";ctx.fillText("ВХОД",272,864);
+  drawFurniture(repaired,pent);
+  drawCat();
+  // particles
+  for(const p of particles){ctx.globalAlpha=clamp(p.life,0,1);R(p.x,p.y,5,5,p.color);}
+  ctx.globalAlpha=1;
+  drawPlayer();
+  // interact highlight
+  const near=nearestInteract();
+  if(near&&started){
+    const bx=near.id==="cat"?state.catX:near.x,by=near.id==="cat"?state.catY:near.y;
+    ctx.strokeStyle="#f0b90b";ctx.lineWidth=3;ctx.strokeRect(bx-26,by-34,52,52);
+    ctx.fillStyle="#f0b90b";ctx.font="bold 18px monospace";ctx.fillText("E",bx-6,by-40);
+  }
+  ctx.restore();
+  // day/night tint
+  const h=state.minutes/60;
+  let alpha=0;
+  if(h<6||h>=21)alpha=0.32;else if(h<8)alpha=0.14;else if(h>=19)alpha=0.2;
+  if(alpha>0){ctx.fillStyle=`rgba(20,30,80,${alpha})`;ctx.fillRect(0,0,960,540);}
+  if(has("lamp")&&(h>=18||h<7)){const sx=717-camX,sy=53-camY;const g=ctx.createRadialGradient(sx,sy,4,sx,sy,90);g.addColorStop(0,"rgba(240,185,11,0.35)");g.addColorStop(1,"rgba(240,185,11,0)");ctx.fillStyle=g;ctx.fillRect(sx-90,sy-90,180,180);}
+  drawMinimap(camX,camY);
+}
+function drawWindow(x,y,w,h){
+  const hr=state.minutes/60;
+  const night=hr<7||hr>=20;
+  const sky=night?"#101a3a":hr<10?"#f7b267":"#7ec8e3";
+  R(x,y,w,h+8,"#3a3f4a");R(x+5,y+4,w-10,h-2,sky);
+  // buildings along bottom of window
+  ctx.fillStyle=night?"#0a1024":"#5d7d99";
+  for(let i=0;i<7;i++){const bw=w/8,bh=12+((i*53+20)%24),bx=x+8+i*bw,by=y+6+(h-8-bh);ctx.fillRect(bx,by,bw-4,bh);}
+  if(!night){R(x+w-34,y+10,16,16,"#ffd84d");}else{R(x+w-36,y+10,13,13,"#e8ecf1");}
+  R(x+w/2-3,y,6,h+8,"#3a3f4a");R(x,y+h/2,w,5,"#3a3f4a");
+  R(x-6,y+h+6,w+12,4,"#2c3038");
+}
+function drawFurniture(repaired,pent){
+  // BED
+  if(has("bed1")){
+    R(545,36,150,130,"#6b4a2f");R(553,44,134,114,pent?"#b3394a":has("bed2")?"#2e6f8e":"#3d6e9e");
+    R(553,44,134,26,"#e8ecf1");R(565,50,44,16,"#ffffff");R(617,50,44,16,"#ffffff");
+    if(has("rug"))R(553,110,134,48,pent?"#f0b90b":"#93333d");
+  }else{
+    R(545,60,150,96,"#a87d4e");R(555,70,130,76,"#8a643c");
+    ctx.fillStyle="#5d422a";ctx.font="bold 12px monospace";ctx.fillText("КАРТОНКА",585,112);
+    R(565,80,48,22,"#c9b18a");
+  }
+  // DESK + setup
+  const deskY=44;
+  if(has("desk1")){
+    R(676,deskY,248,78,repaired?"#7a5230":"#6b4a2f");R(676,deskY,248,14,"#96683e");
+    R(688,deskY+64,14,44,"#4a3421");R(896,deskY+64,14,44,"#4a3421");
+  }else{
+    R(700,deskY+8,200,64,"#a87d4e");R(700,deskY+8,200,12,"#8a643c");
+    ctx.fillStyle="#5d422a";ctx.font="bold 11px monospace";ctx.fillText("СТОЛ-КОРОБКА",742,deskY+52);
+  }
+  // monitors / macbook on desk
+  const my=deskY+(has("macstand")?6:16);
+  // main screen
+  R(776,my-34,86,54,"#111318");R(781,my-29,76,44,"#0a0c10");
+  drawMiniChart(783,my-27,72,40);
+  R(812,my+20,16,8,"#111318");
+  // laptop base
+  R(742,my+22,74,12,"#c8ccd4");R(748,my+26,62,4,"#9aa0ab");
+  if(has("monitor2")){
+    R(878,my-38,74,50,"#111318");R(883,my-33,64,40,"#0a0c10");
+    drawMiniChart(885,my-31,60,36,true);R(908,my+12,16,8,"#111318");
+  }
+  if(has("pc1")){R(912,deskY+64,30,58,"#191d24");R(918,deskY+72,18,5,"#0ecb81");R(918,deskY+84,18,5,"#3da9fc");}
+  if(has("keyboard1")){R(760,my+30,58,14,"#232833");for(let i=0;i<7;i++)R(764+i*7,my+34,4,4,"#f0b90b");}
+  // chair
+  if(has("chair1")){
+    R(776,196,54,16,"#a52a3c");R(792,160,22,40,"#7d1f2d");R(786,212,32,10,"#111318");
+    R(770,168,12,34,"#a52a3c");R(824,168,12,34,"#a52a3c");
+  }else{
+    R(788,208,34,12,"#5d5d66");R(800,220,8,26,"#3a3a42");R(788,244,38,6,"#3a3a42");
+  }
+  // mug on desk
+  R(736,deskY+34,16,14,"#f6465d");R(752,deskY+38,5,6,"#f6465d");
+  // lamp on desk if bought (draw near desk too)
+  if(has("lamp")){R(700,deskY-6,8,40,"#111318");R(690,deskY-16,28,14,"#f0b90b");}
+  // SHELF
+  R(548,206,110,44,repaired?"#5d422a":"#4a3421");
+  const bookCols=["#a52a3c","#2e6f8e","#3d8e5f","#f0b90b","#7d4fc4","#c96a2e"];
+  for(let i=0;i<8;i++)R(556+i*12,214,8,28,bookCols[i%6]);
+  // TV (south part of east wall — must NOT block the kitchen door at y205-335!)
+  if(has("tv1")){
+    R(1016,400,52,150,"#111318");R(1023,408,38,120,"#0a0c10");
+    drawMiniChart(1025,418,34,100);
+    R(1032,540,26,8,"#111318");
+  }else{
+    R(1024,430,36,90,"#3f3a33");R(1032,448,20,54,"#5a5148");
+  }
+  // SOFA
+  if(has("sofa1")){
+    R(752,392,196,72,pent?"#31435c":"#40506a");R(752,392,196,18,"#54677f");
+    R(758,414,60,38,"#31435c");R(826,414,60,38,"#31435c");R(894,414,48,38,"#31435c");
+    R(752,452,16,18,"#232833");R(932,452,16,18,"#232833");
+    R(800,420,26,26,"#f0b90b");
+  }else{
+    R(782,420,136,36,"#6b6156");R(796,432,50,22,"#7d7264");R(854,432,50,22,"#7d7264");
+    ctx.fillStyle="#3a342c";ctx.font="bold 11px monospace";ctx.fillText("ЛЕЖАНКА",812,442);
+  }
+  // FRIDGE
+  if(has("fridge1")){
+    R(1500,26,72,124,"#c8ccd4");R(1500,26,72,10,"#e8ecf1");R(1508,70,56,60,"#aeb6c2");
+    R(1562,44,4,22,"#5d646e");R(1562,90,4,22,"#5d646e");
+  }else{
+    R(1512,44,60,106,"#8b8b84");R(1512,44,60,8,"#a5a59d");R(1520,80,40,44,"#76766f");
+    R(1524,58,10,16,"#c9a227");
+  }
+  // kitchen counter + stove + coffee
+  R(1180,26,300,56,repaired?"#cbb490":"#a89578");R(1180,26,300,12,repaired?"#e2cda4":"#bfae8e");
+  R(1200,34,60,36,"#232833");for(let i=0;i<4;i++){R(1208+(i%2)*24,40+Math.floor(i/2)*16,14,10,"#111318");}
+  R(1290,38,52,30,"#3a3f4a");
+  if(has("coffee1")){
+    R(1360,30,44,42,"#191d24");R(1366,36,32,16,"#f6465d");R(1376,54,12,12,"#e8ecf1");
+    if(Math.floor(performance.now()/700)%2===0&&state.minutes%60<50){ctx.fillStyle="rgba(255,255,255,0.75)";ctx.fillRect(1380,44,4,6);ctx.fillRect(1388,40,4,8);}
+    ctx.fillStyle="#fff";ctx.font="bold 9px monospace";ctx.fillText("ESPRESSO",1358,84);
+  }
+  // kitchen table + chair
+  R(1252,252,168,96,"#8a6c4e");R(1252,252,168,12,"#a8875f");
+  R(1290,270,44,28,"#e8ecf1");R(1330,286,10,14,"#f6465d");
+  R(1270,352,60,16,"#5d422a");R(1350,352,60,16,"#5d422a");
+  // BATH: shower, toilet, sink
+  if(has("shower1")||has("bath1")){
+    R(36,36,150,150,"#9fd4e8");R(44,44,134,134,"#bfe6f5");R(60,60,60,110,"#dff5fd");
+    R(84,56,12,40,"#5d646e");R(80,92,20,8,"#c8ccd4");
+  }else{
+    R(44,44,134,134,"#8fa5b2");R(52,52,118,118,"#a8bfca");R(70,70,80,80,"#93aab8");
+    ctx.fillStyle="#4a5a66";ctx.font="bold 11px monospace";ctx.fillText("СТАРЫЙ ДУШ",66,108);
+  }
+  R(36,300,96,72,"#e8ecf1");R(52,312,64,36,"#c8d6e0");R(36,342,96,30,"#d4dae2");
+  R(356,30,140,66,"#e8ecf1");R(372,44,108,38,"#c8d6e0");R(414,54,24,16,"#9aa6b2");R(420,40,10,14,"#5d646e");
+  if(has("bath1")){R(356,104,140,10,"#f0b90b");}
+  // HALL wardrobe + phone table
+  R(36,600,150,200,repaired?"#6b4a2f":"#4a3421");R(104,600,6,200,"#2c1f14");
+  R(60,640,54,80,"#5d422a");R(126,640,44,80,"#5d422a");
+  R(366,760,130,76,repaired?"#7a5230":"#5d422a");R(366,760,130,12,"#96683e");
+  // phone on table
+  R(420,786,22,34,"#111318");R(424,790,14,22,"#3da9fc");
+  // balcony chair + telescope-ish
+  R(1400,640,90,60,"#54677f");R(1412,652,66,34,"#31435c");
+  R(640,700,120,44,"rgba(255,255,255,0.18)");
+  if(pent){R(620,640,220,40,"rgba(240,185,11,0.35)");ctx.fillStyle="#221a00";ctx.font="bold 13px monospace";ctx.fillText("★ ПЕНТХАУС ★",656,666);}
+  // plant
+  if(has("plant")){
+    R(964,474,32,28,"#a52a3c");ctx.fillStyle="#2e7d46";
+    ctx.fillRect(972,446,6,30);ctx.fillRect(956,456,40,8);ctx.fillRect(964,440,24,14);
+    ctx.fillStyle="#3da35f";ctx.fillRect(962,448,36,8);
+  }
+  // AC on wall living
+  if(has("ac1")){R(560,18,110,26,"#e8ecf1");for(let i=0;i<6;i++)R(568+i*16,28,10,5,"#9aa6b2");}
+}
+function drawMiniChart(x,y,w,h,alt){
+  const a=market?market[selAsset]||market.BTC:null;if(!a)return;
+  const cs=a.candles.slice(-28);
+  let lo=Infinity,hi=-Infinity;for(const c of cs){lo=Math.min(lo,c.l);hi=Math.max(hi,c.h);}
+  if(hi<=lo)hi=lo*1.01;
+  const X=i=>x+i*w/27, Y=v=>y+h-((v-lo)/(hi-lo))*h;
+  ctx.strokeStyle="#0ecb81";ctx.lineWidth=2;ctx.beginPath();
+  cs.forEach((c,i)=>{i?ctx.lineTo(X(i),Y(c.c)):ctx.moveTo(X(i),Y(c.c));});
+  ctx.stroke();
+  ctx.strokeStyle="rgba(240,185,11,0.8)";ctx.lineWidth=1.5;ctx.beginPath();
+  const t=performance.now()/600;
+  for(let i=0;i<=27;i++){const yy=y+h/2+Math.sin(i*.6+t)*h*.18;i?ctx.lineTo(X(i),yy):ctx.moveTo(X(i),yy);}
+  ctx.stroke();
+}
+function drawCat(){
+  const x=state.catX,y=state.catY;
+  const happy=nowTotal()-(state.catHappy||-9999)<30;
+  R(x-12,y,24,14,"#3a3a42");R(x+8,y-12,18,16,"#3a3a42");
+  R(x+12,y-18,6,8,"#3a3a42");R(x+22,y-18,6,8,"#3a3a42");
+  R(x+20,y-8,4,4,"#0ecb81");
+  // tail wag
+  const wag=Math.sin(performance.now()/280)*4;
+  R(x-20,y-4+wag,10,4,"#3a3a42");
+  if(happy){ctx.fillStyle="#f6465d";ctx.font="bold 13px monospace";ctx.fillText("♥",x-4,y-22);}
+}
+function drawPlayer(){
+  const x=player.x,y=player.y;
+  const walking=player.moving;
+  const f=walking?(Math.floor(player.walkT*9)%2):0;
+  const bob=walking?Math.abs(Math.sin(player.walkT*9))*2:Math.sin(performance.now()/600)*1;
+  ctx.fillStyle="rgba(0,0,0,0.3)";
+  ctx.beginPath();ctx.ellipse(x,y+4,16,6,0,0,Math.PI*2);ctx.fill();
+  const yy=y-34+bob;
+  // legs: gray sweatpants (light enough to read against dark floors)
+  const legSwing=walking?(f?4:-4):0;
+  R(x-13,yy+24+Math.max(0,legSwing),11,22,"#a9adb6");
+  R(x+2,yy+24+Math.max(0,-legSwing),11,22,"#a9adb6");
+  R(x-13,yy+38+Math.max(0,legSwing),3,8,"#e8ecf1"); // side stripes
+  R(x+10,yy+38+Math.max(0,-legSwing),3,8,"#e8ecf1");
+  R(x-11,yy+28+Math.max(0,legSwing),7,3,"#7e838d"); // pocket shading
+  R(x+4,yy+28+Math.max(0,-legSwing),7,3,"#7e838d");
+  // shoes
+  R(x-14,yy+45+Math.max(0,legSwing),13,6,"#e8ecf1");
+  R(x+1,yy+45+Math.max(0,-legSwing),13,6,"#e8ecf1");
+  R(x-14,yy+49+Math.max(0,legSwing),13,2,"#f6465d");
+  R(x+1,yy+49+Math.max(0,-legSwing),13,2,"#f6465d");
+  // hoodie body (black, short enough that sweatpants show)
+  R(x-16,yy+10,32,17,"#17181c");
+  R(x-16,yy+10,32,5,"#26272e");
+  R(x-16,yy+25,32,3,"#0c0d10");
+  // MacBook in hand (front/side visible) — left side
+  const side=player.dir==="left"?-1:1;
+  if(player.dir!=="up"){
+    const mx=x+(player.dir==="left"?-34:14);
+    R(mx,yy+14,24,9,"#c8ccd4");
+    R(mx+2,yy+4,20,12,"#dfe3ea");
+    R(mx+5,yy+7,14,7,"#7dd3fc");
+    // hand
+    R(mx+(player.dir==="left"?18:2),yy+18,7,7,"#f2c69b");
+  }else{
+    // from behind: macbook edge at side
+    R(x+14,yy+16,12,8,"#c8ccd4");
+  }
+  // other arm
+  R(x+(player.dir==="left"?14:-22),yy+12,7,18,"#17181c");
+  // HEAD + HOOD
+  if(player.dir==="up"){
+    // hood from behind covers everything
+    R(x-14,yy-16,28,28,"#101114");
+    R(x-8,yy-22,16,10,"#17181c");
+    R(x-4,yy-4,8,5,"#0b0c0e");
+  }else{
+    // face
+    R(x-11,yy-12,22,22,"#f2c69b");
+    // hood over top and sides
+    R(x-14,yy-16,28,11,"#15161a");
+    R(x-15,yy-12,6,20,"#15161a");
+    R(x+9,yy-12,6,20,"#15161a");
+    R(x-6,yy-18,12,6,"#1d1e24"); // hood point
+    // eyes depending direction
+    if(player.dir==="down"){R(x-6,yy+1,4,4,"#111");R(x+3,yy+1,4,4,"#111");R(x-2,yy+8,5,2,"#9a6a4a");}
+    else if(player.dir==="left"){R(x-8,yy+1,4,4,"#111");}
+    else if(player.dir==="right"){R(x+4,yy+1,4,4,"#111");}
+  }
+  // name tag
+  if(started){ctx.fillStyle="rgba(0,0,0,0.55)";const label="ТЫ · $"+Math.round(state.money);ctx.font="bold 10px monospace";const tw=ctx.measureText(label).width+8;ctx.fillRect(x-tw/2,yy-34,tw,13);ctx.fillStyle="#fff";ctx.fillText(label,x-tw/2+4,yy-24);}
+}
+function drawMinimap(camX,camY){
+  if(!started||termOpen||!$("shop").classList.contains("hidden"))return;
+  const mw=150,mh=85,mx=960-mw-10,my=10;
+  ctx.fillStyle="rgba(10,12,16,0.78)";ctx.fillRect(mx-3,my-3,mw+6,mh+6);
+  ctx.strokeStyle="#39445a";ctx.strokeRect(mx-3,my-3,mw+6,mh+6);
+  const sx=mw/1600,sy=mh/900;
+  ctx.fillStyle="#39445a";
+  WALLS.forEach(w=>ctx.fillRect(mx+w[0]*sx,my+w[1]*sy,Math.max(1,w[2]*sx),Math.max(1,w[3]*sy)));
+  ctx.fillStyle="#f0b90b";ctx.fillRect(mx+camX*sx,my+camY*sy,960*sx,540*sy);
+  ctx.strokeStyle="#f0b90b";ctx.strokeRect(mx+camX*sx,my+camY*sy,960*sx,540*sy);
+  ctx.fillStyle="#0ecb81";ctx.fillRect(mx+player.x*sx-2,my+player.y*sy-2,4,4);
+  ctx.fillStyle="#e8ecf1";ctx.font="bold 9px monospace";ctx.fillText("КВАРТИРА",mx+4,my+mh+14);
+}
+
+/* ================= INPUT / MOVEMENT ================= */
+const keys={};
+let joyVec={x:0,y:0};
+window.addEventListener("keydown",e=>{
+  const k=e.key.toLowerCase();
+  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
+  keys[k]=true;
+  if(!started)return;
+  if(k==="escape"){
+    if(!$("modal").classList.contains("hidden"))closeModal();
+    else if(termOpen)closeTerminal();
+    else if(!$("shop").classList.contains("hidden"))closeShop();
+    return;
+  }
+  if(uiOpen)return;
+  if(k==="e"||k==="у"){const n=nearestInteract();if(n)doInteract(n.id);}
+  else if(k==="t"||k==="е"){openTerminal();}
+  else if(k==="p"||k==="з"){openShop("apartment");}
+});
+window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
+function updatePlayer(dt){
+  if(!started||uiOpen){player.moving=false;return;}
+  let dx=joyVec.x,dy=joyVec.y;
+  if(keys["a"]||keys["arrowleft"])dx-=1;
+  if(keys["d"]||keys["arrowright"])dx+=1;
+  if(keys["w"]||keys["arrowup"])dy-=1;
+  if(keys["s"]||keys["arrowdown"])dy+=1;
+  const len=Math.hypot(dx,dy);
+  player.moving=len>0.1;
+  if(!player.moving)return;
+  dx/=Math.max(1,len);dy/=Math.max(1,len);
+  if(Math.abs(dx)>Math.abs(dy))player.dir=dx<0?"left":"right";else player.dir=dy<0?"up":"down";
+  const sprint=(keys["shift"])&&state.energy>5;
+  const sp=(sprint?330:222)*(state.energy<=0?0.55:1);
+  const nx=player.x+dx*sp*dt,ny=player.y+dy*sp*dt;
+  if(!collides(nx,player.y))player.x=nx;
+  if(!collides(player.x,ny))player.y=ny;
+  player.x=clamp(player.x,24,1576);player.y=clamp(player.y,44,876);
+  player.walkT+=dt*(sprint?1.35:1);
+  if(sprint)addStats("energy",-dt*1.2);
+  updateCat(dt);
+}
+$("btnTouchE").addEventListener("click",()=>{const n=nearestInteract();if(n)doInteract(n.id);});
+$("btnTouchTrade").addEventListener("click",()=>openTerminal());
+$("btnTouchShop").addEventListener("click",()=>{if(started&&!uiOpen)openShop("apartment");});
+const _forcePortraitBtn=$("btnForcePortrait");
+if(_forcePortraitBtn)_forcePortraitBtn.addEventListener("click",()=>{document.body.classList.add("force-portrait");sfx.click();});
+if(("ontouchstart" in window)||(window.matchMedia&&matchMedia("(pointer:coarse)").matches))document.body.classList.add("touch");
+const joy=$("joy"),joyKnob=$("joyKnob");let joyPointerId=null;
+function joyKnobOffset(){return Math.max(0,(joy.clientWidth-joyKnob.clientWidth)/2);}
+function joyReset(){joyVec={x:0,y:0};joyPointerId=null;const o=joyKnobOffset();joyKnob.style.left=o+"px";joyKnob.style.top=o+"px";}
+function joyHandle(cx,cy){
+  const r=joy.getBoundingClientRect();
+  let dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
+  const max=Math.max(10,r.width/2-8),m=Math.hypot(dx,dy);
+  if(m>max){dx=dx/m*max;dy=dy/m*max;}
+  const o=joyKnobOffset();
+  joyKnob.style.left=(o+dx)+"px";joyKnob.style.top=(o+dy)+"px";
+  joyVec=(m<6)?{x:0,y:0}:{x:dx/max,y:dy/max};
+}
+joy.addEventListener("pointerdown",e=>{
+  joyPointerId=e.pointerId;
+  try{joy.setPointerCapture(e.pointerId);}catch(err){}
+  document.body.classList.add("touch");
+  joyHandle(e.clientX,e.clientY);
+  e.preventDefault();
+});
+joy.addEventListener("pointermove",e=>{
+  if(e.pointerId===joyPointerId){joyHandle(e.clientX,e.clientY);e.preventDefault();}
+});
+["pointerup","pointercancel"].forEach(ev=>joy.addEventListener(ev,e=>{if(e.pointerId===joyPointerId)joyReset();}));
+joy.addEventListener("contextmenu",e=>e.preventDefault());
+window.addEventListener("resize",()=>{if(joyPointerId===null&&joy.clientWidth>0)joyReset();});
+window.addEventListener("orientationchange",()=>setTimeout(()=>{if(joyPointerId===null&&joy.clientWidth>0)joyReset();},120));
+if(joy.clientWidth>0)joyReset();
+
+/* ================= GAME LOOPS ================= */
+let lastT=performance.now();
+function loop(t){
+  const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
+  updatePlayer(dt);
+  // particles update
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+  if(Math.random()<dt*0.6&&has("coffee1"))spawnParticles(1380,48,"rgba(255,255,255,0.8)");
+  drawWorld();
+  // prompt bar
+  const pb=$("promptBar");
+  if(started&&!uiOpen){
+    const n=nearestInteract();
+    if(n){pb.classList.remove("hidden");const txt=n.id==="cat"?"[E] Кот Борис — погладить":"[E] "+n.label;if(pb.textContent!==txt)pb.textContent=txt;}
+    else pb.classList.add("hidden");
+  }else pb.classList.add("hidden");
+  requestAnimationFrame(loop);
+}
+// passive time: 1 real sec = 4 game minutes
+setInterval(()=>{
+  if(!started||uiOpen)return;
+  state.minutes+=4;
+  state.energy=clamp(state.energy-0.22-(state.focus<20?0.1:0),0,100);
+  const moodDrain=has("ac1")?0.05:has("repair")?0.07:0.11;
+  state.mood=clamp(state.mood-moodDrain-(state.energy<=0?0.15:0),0,100);
+  if(termOpen)state.focus=clamp(state.focus-(has("pc1")?0.25:has("chair1")||has("desk1")?0.45:0.7),0,100);
+  normalizeTime(true);
+  if(state.money<-200)gameOver();
+  updateHUD();
+},250);
+// market ticks
+setInterval(()=>{if(started)tickMarket();},650);
+// autosave
+setInterval(()=>{if(started)saveGame(true);},9000);
+
+window.addEventListener("beforeunload",()=>{if(started)saveGame(true);});
+
+/* ================= START / MENU ================= */
+function startNewGame(){
+  try{localStorage.removeItem(SAVE_KEY);}catch(e){/* sandboxed preview: storage may be unavailable, game still runs */}
+  state=defaultState();resetStats();resetFlags();
+  player={x:810,y:310,w:30,h:38,dir:"down",moving:false,frame:0,walkT:0};
+  initMarket(null);mktTickCount=0;pendingResults=[];lastQuestIdx=-1;
+  started=true;uiOpen=false;
+  $("startScreen").classList.add("hidden");$("endScreen").classList.add("hidden");
+  closeModal();closeTerminalSilent();$("shop").classList.add("hidden");
+  updateHUD();pollQuests();saveGame(true);
+  sfx.open();
+  toast("🧢 Добро пожаловать домой. Последние <b>$100</b>, картонная кровать и MacBook в руке.","gold");
+  setTimeout(()=>toast("🚶 Походи по квартире: <b>WASD</b>, у стола с MacBook нажми <b>E</b> — или сразу <b>T</b> (терминал всегда с собой)."),900);
+  setTimeout(()=>toast("💡 Совет: открой сделку с TP и SL и не рискуй больше 10% депозита за раз."),2600);
+  tryLivePrices();
+}
+function closeTerminalSilent(){$("terminal").classList.add("hidden");termOpen=false;}
+function startContinue(){
+  const sv=loadSave();if(!sv){startNewGame();return;}
+  applySave(sv);
+  started=true;uiOpen=false;
+  $("startScreen").classList.add("hidden");$("endScreen").classList.add("hidden");
+  closeModal();closeTerminalSilent();$("shop").classList.add("hidden");
+  updateHUD();pollQuests();
+  toast("↩ С возвращением! Баланс: <b>"+fmt$(state.money)+"</b>, день "+state.day+".","good");
+  tryLivePrices();
+}
+$("btnNew").addEventListener("click",()=>{
+  if(loadSave()&&started!==true){}
+  // confirm overwrite if a save exists and start screen is shown over a fresh preload choice
+  startNewGame();
+});
+$("btnContinue").addEventListener("click",startContinue);
+$("btnHow").addEventListener("click",()=>{
+  openModal(`<h3 style="margin:2px 0 8px">❓ Как играть</h3>
+  <div style="line-height:1.6;color:#c9d3e0;font-size:14px">
+  <p><b>1. Ходи по квартире</b> (WASD/стрелки, Shift — бег). <b>E</b> — действие у объектов: стол MacBook, кровать, душ, холодильник, диван, книги, телефон, кофемашина, кот Борис.</p>
+  <p><b>2. Торгуй</b> на <b>T</b>: ЛОНГ (▲ рост) и ШОРТ (▼ падение), плечо x1–x20, маржа, тейк-профит и стоп-лосс. Результат сделки виден в реальном времени, закрытие — по TP/SL, вручную или по ликвидации.</p>
+  <p><b>3. Живи:</b> спи, ешь, принимай душ — энергия, настроение и фокус влияют на точность подсказки тренда. Каждый день — коммуналка, раз в неделю — аренда.</p>
+  <p><b>4. Учись</b> в магазине [P] → Обучение: тесты открывают плечо и улучшают подсказки.</p>
+  <p><b>5. Качайся:</b> квартира (кровать, ремонт…) и сетап (мониторы, ПК, интернет — комиссии ниже). Цель — <b style="color:#f0b90b">пентхаус за $30,000</b>. Если совсем туго — подработка в телефоне.</p>
+  <p style="color:#748093;font-size:12px">Обучающий симулятор с реалистичными котировками, не финансовый совет.</p></div>
+  <button class="pxbtn green quizbtn" id="howOk" style="text-align:center">Понятно, к игре!</button>`);
+  $("howOk").addEventListener("click",closeModal);
+});
+$("btnSound").addEventListener("click",()=>{
+  soundOn=!soundOn;if(state)state.sound=soundOn;
+  $("btnSound").textContent=soundOn?"🔊 Звук":"🔇 Тихо";
+  if(soundOn)sfx.click();
+});
+$("btnSaveTop").addEventListener("click",()=>saveGame(false));
+$("btnEndContinue").addEventListener("click",()=>{$("endScreen").classList.add("hidden");sfx.click();});
+$("btnEndRestart").addEventListener("click",()=>startNewGame());
+
+/* optional live-price seed (graceful fallback) */
+async function tryLivePrices(){
+  const map={BTC:"BTCUSDT",ETH:"ETHUSDT",SOL:"SOLUSDT",DOGE:"DOGEUSDT"};
+  let got=0;
+  try{
+    const jobs=Object.entries(map).map(async([sym,bin])=>{
+      const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),3200);
+      const r=await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol="+bin,{signal:ctl.signal});
+      clearTimeout(to);
+      if(!r.ok)return;
+      const j=await r.json();const p=parseFloat(j.price);
+      if(p>0&&market&&market[sym]){
+        const ratio=p/market[sym].price;
+        market[sym].price=p;
+        market[sym].candles.forEach(c=>{c.o*=ratio;c.h*=ratio;c.l*=ratio;c.c*=ratio;});
+        market[sym].cur={o:p,h:p,l:p,c:p};
+        got++;
+      }
+    });
+    await Promise.allSettled(jobs);
+    if(got>0)toast("🌐 Подключил реальные цены Binance как стартовую точку. Дальше рынок живёт в игре.","good");
+  }catch(e){/* offline is fine: simulated quotes */ }
+}
+
+/* ================= INIT (attract mode behind start screen) ================= */
+state=defaultState();resetStats();resetFlags();
+initMarket(null);
+if(loadSave()){
+  $("btnContinue").classList.remove("hidden");
+  const sv=loadSave();
+  try{
+    const m=sv.state.money;
+    $("btnContinue").textContent="↩ ПРОДОЛЖИТЬ · "+fmt$(m)+" · День "+(sv.state.day||1);
+  }catch(e){}
+}
+if(state.sound===false){soundOn=false;$("btnSound").textContent="🔇 Тихо";}
+updateHUD();
+requestAnimationFrame(loop);
+/* Exposed API for automated playtesting (same functions the UI buttons call) */
+window.GAME={
+  get state(){return state;}, get stats(){return stats;}, get market(){return market;}, get player(){return player;},
+  started:()=>started,
+  startNewGame,startContinue,openTrade,closePosition,buyUpgrade,doJob,
+  openTerminal,closeTerminal,openShop,closeShop,doInteract,nearestInteract,
+  tickMarket:(n)=>{const was=silentMarket;silentMarket=true;for(let i=0;i<(n||1);i++)tickMarket();silentMarket=was;if(!was)flushPendingToasts();},
+  has,hasUpgrade:has,equity,maxLeverage,trendInfo:(s)=>trendInfo(market[s||selAsset]),
+  setAsset:(s)=>{selAsset=s;}, setSide:(s)=>{selSide=s;},
+  moveTo:(x,y)=>{player.x=x;player.y=y;},
+  sleep:()=>doSleep(), save:()=>saveGame(true), upgrades:UPGRADES, lessons:LESSONS, jobs:JOBS, quests:QUESTS,
+  selAsset:()=>selAsset, selSide:()=>selSide,
+  joyVec:()=>({...joyVec}),
+};
+window.__ready=true;
+</script>
+</body>
+</html>
