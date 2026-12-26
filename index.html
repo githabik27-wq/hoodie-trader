@@ -8,7 +8,7 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:#0d0f12;color:#e8ecf1;font-family:"Courier New",ui-monospace,monospace}
-  body{background:radial-gradient(1000px 600px at 50% -10%,#263142 0%,#0d0f12 55%);min-height:100vh;padding:10px 8px 22px}
+  body{background:radial-gradient(1000px 600px at 50% -10%,#263142 0%,#0d0f12 55%);min-height:100vh;min-height:100svh;padding:10px 8px 22px}
   #wrap{max-width:1180px;margin:0 auto}
   h1.logo{margin:2px 0 8px;font-size:clamp(18px,3.4vw,30px);letter-spacing:1px;text-transform:uppercase;text-shadow:3px 3px 0 #000}
   h1.logo b{color:#0ecb81} h1.logo span{color:#f6465d}
@@ -108,7 +108,7 @@
   .optbtn small{display:block;color:#9fb0c3;font-weight:normal;margin-top:3px;line-height:1.35}
   .quizbtn{display:block;width:100%;text-align:left;margin:7px 0}
   /* touch */
-  #touchUI{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:10px;pointer-events:none;z-index:25}
+  #touchUI{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:10px;pointer-events:none;z-index:25}
   body.touch #touchUI{display:flex}
   #joy{width:104px;height:104px;border-radius:50%;background:rgba(20,24,32,.6);border:3px solid rgba(255,255,255,.35);position:relative;pointer-events:auto;touch-action:none}
   #joyKnob{width:44px;height:44px;border-radius:50%;background:rgba(240,185,11,.85);border:3px solid #000;position:absolute;left:30px;top:30px}
@@ -158,8 +158,8 @@
   /* ---- phone landscape: fullscreen game layout ---- */
   @media (pointer:coarse) and (orientation:landscape){
     html,body{height:100%;overflow:hidden}
-    body{padding:0;height:100dvh}
-    #wrap{height:100dvh;display:flex;flex-direction:column;max-width:none;
+    body{padding:0;height:100vh;height:100svh}
+    #wrap{height:100vh;height:100svh;display:flex;flex-direction:column;max-width:none;
       padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
     h1.logo{display:none!important}
     #hud{flex-wrap:nowrap;gap:6px;margin-bottom:6px;flex:0 0 auto}
@@ -172,8 +172,9 @@
     .hbtns .pxbtn{font-size:0;padding:7px 9px}
     .hbtns .pxbtn::after{font-size:16px;line-height:1}
     #btnTradeTop::after{content:"📈"} #btnShopTop::after{content:"🛒"}
-    #btnSound::after{content:"🔊"} #btnSaveTop::after{content:"💾"}
-    #stage{flex:0 1 auto;width:min(100%,calc((100dvh - 86px)*1.7778));margin:0 auto}
+    #btnSound::after{content:"🔊"} #btnSaveTop::after{content:"💾"} #btnFullscreen::after{content:"⛶"}
+    body.fs-on #btnFullscreen::after{content:"🗗"}
+    #stage{flex:0 1 auto;width:min(100%,calc((100vh - 86px)*1.7778));width:min(100%,calc((100svh - 86px)*1.7778));margin:0 auto}
     #helpbar,#footNote{display:none}
     #terminal .ovhead{flex-wrap:nowrap}
     #terminal .ovhead .title{font-size:13px;white-space:nowrap}
@@ -191,7 +192,7 @@
     .ovhead{padding:6px 10px;gap:7px}
     .ovhead .title{font-size:15px}
     #termPrice{font-size:22px}
-    #chart{height:min(272px,38dvh)}
+    #chart{height:min(272px,38vh);height:min(272px,38svh)}
     .centerov{padding:6px}
     .megacard{padding:10px 16px}
     .megacard h2{font-size:23px;margin:2px 0 4px}
@@ -235,6 +236,7 @@
     <div class="hbtns">
       <button class="pxbtn green" id="btnTradeTop">📈 Трейдинг [T]</button>
       <button class="pxbtn gold" id="btnShopTop">🛒 Магазин [P]</button>
+      <button class="pxbtn small" id="btnFullscreen" title="Полноэкранный режим">⛶ Экран</button>
       <button class="pxbtn small" id="btnSound">🔊 Звук</button>
       <button class="pxbtn small" id="btnSaveTop">💾 Сохранить</button>
     </div>
@@ -391,6 +393,7 @@
     <span class="phone-ico">📱</span>
     <h2>Поверни телефон</h2>
     <p>Hoodie Trader играется в горизонтальном положении — так удобно ходить с джойстика и следить за графиками, как в обычных мобильных играх.</p>
+    <button class="pxbtn green" id="btnRotateFs" style="margin-bottom:8px">⛶ Во весь экран и поверни меня</button><br>
     <button class="pxbtn small" id="btnForcePortrait">Играть в портрете всё равно</button>
   </div>
 </div>
@@ -1854,11 +1857,10 @@ function startContinue(){
   tryLivePrices();
 }
 $("btnNew").addEventListener("click",()=>{
-  if(loadSave()&&started!==true){}
-  // confirm overwrite if a save exists and start screen is shown over a fresh preload choice
+  maybeAutoFullscreen();
   startNewGame();
 });
-$("btnContinue").addEventListener("click",startContinue);
+$("btnContinue").addEventListener("click",()=>{maybeAutoFullscreen();startContinue();});
 $("btnHow").addEventListener("click",()=>{
   openModal(`<h3 style="margin:2px 0 8px">❓ Как играть</h3>
   <div style="line-height:1.6;color:#c9d3e0;font-size:14px">
@@ -1877,6 +1879,36 @@ $("btnSound").addEventListener("click",()=>{
   if(soundOn)sfx.click();
 });
 $("btnSaveTop").addEventListener("click",()=>saveGame(false));
+/* ================= FULLSCREEN (mobile games style) ================= */
+function isFullscreen(){return !!document.fullscreenElement;}
+async function toggleFullscreen(silent){
+  try{
+    if(isFullscreen()){await document.exitFullscreen();return true;}
+    const el=document.documentElement;
+    if(el.requestFullscreen){
+      try{await el.requestFullscreen({navigationUI:"hide"});}
+      catch(e1){await el.requestFullscreen();}
+    }else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}
+    else{
+      if(!silent)toast("⛶ Этот браузер не поддерживает полноэкранный режим для сайтов. На Android: меню Chrome → «Добавить на главный экран» — игра запустится во весь экран.");
+      return false;
+    }
+    try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape");}catch(e2){}
+    return true;
+  }catch(e){return false;}
+}
+function maybeAutoFullscreen(){
+  try{if(window.matchMedia&&matchMedia("(pointer:coarse)").matches&&!isFullscreen())toggleFullscreen(true);}catch(e){}
+}
+$("btnFullscreen").addEventListener("click",()=>{toggleFullscreen(false);});
+const _rotFsBtn=$("btnRotateFs");
+if(_rotFsBtn)_rotFsBtn.addEventListener("click",()=>{toggleFullscreen(true);});
+document.addEventListener("fullscreenchange",()=>{
+  const on=isFullscreen();
+  document.body.classList.toggle("fs-on",on);
+  const b=$("btnFullscreen");if(b)b.textContent=on?"🗗 Свернуть":"⛶ Экран";
+  setTimeout(()=>{try{window.scrollTo(0,0);}catch(e){} if(typeof joyReset==="function"&&joyPointerId===null&&joy.clientWidth>0)joyReset();},220);
+});
 $("btnEndContinue").addEventListener("click",()=>{$("endScreen").classList.add("hidden");sfx.click();});
 $("btnEndRestart").addEventListener("click",()=>startNewGame());
 
@@ -1931,6 +1963,7 @@ window.GAME={
   sleep:()=>doSleep(), save:()=>saveGame(true), upgrades:UPGRADES, lessons:LESSONS, jobs:JOBS, quests:QUESTS,
   selAsset:()=>selAsset, selSide:()=>selSide,
   joyVec:()=>({...joyVec}),
+  isFullscreen:()=>isFullscreen(), toggleFullscreen:(s)=>toggleFullscreen(s),
 };
 window.__ready=true;
 </script>
